@@ -92,5 +92,5 @@ jobs:
             & ".\$exe" $arg 2>&1 | Write-Host
             if ($LASTEXITCODE -ne 0) { throw "$exe $arg exited with $LASTEXITCODE" }
           }
-          Check sshfs.exe -V
-          Check ssh.exe -V
+          Check sshfs.exe '-V'
+          Check ssh.exe '-V'
