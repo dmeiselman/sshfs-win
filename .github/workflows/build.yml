@@ -82,10 +82,14 @@ jobs:
       - name: Smoke test binaries
         run: |
           export PATH=/usr/local/bin:/usr/bin:/cygdrive/c/Windows/system32:/cygdrive/c/Windows:/cygdrive/c/Windows/System32/WindowsPowerShell/v1.0
+          set +e
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"/.build/x64/root/bin
           ls -la
           for exe in sshfs ssh sshfs-win; do
             echo "== $exe"; cygcheck ./$exe.exe | grep -iv 'system32' || true
           done
-          echo "== sshfs -V"; ./sshfs.exe -V
+          echo "== build-tree sshfs -V (system DLLs)"; ../../src/sshfs/build/sshfs.exe -V; echo "rc=$?"
+          echo "== bundled sshfs -V"; ./sshfs.exe -V; echo "rc=$?"
+          echo "== strace tail"; strace ./sshfs.exe -V 2>&1 | grep -iE 'winfsp|fuse|error|exit|load' | tail -40 || true
+          reg="/proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir"; ls -la "$(tr -d '\0' < $reg)bin" | grep -i dll
           echo "== ssh -V"; ./ssh.exe -V
