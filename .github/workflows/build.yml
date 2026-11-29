@@ -1,0 +1,88 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CYGWIN_ROOT: C:\cygwin
+      WIX: C:\wix\
+
+    defaults:
+      run:
+        # -o igncr: tolerate CRLF in the generated step scripts.
+        shell: C:\cygwin\bin\bash.exe --noprofile --norc -eo pipefail -o igncr '{0}'
+
+    steps:
+      # Patches are applied with `patch --binary`, so the checkout must keep LF endings.
+      - name: Configure Git line endings
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Cygwin
+        uses: cygwin/cygwin-install-action@v4
+        with:
+          platform: x86_64
+          install-dir: C:\cygwin
+          add-to-path: false
+          packages: >-
+            gcc-core,git,libglib2.0-devel,make,meson,ninja,patch,pkg-config,openssh
+
+      - name: Install WinFsp (latest release)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo winfsp/winfsp --pattern 'winfsp-*.msi' --dir $env:RUNNER_TEMP
+          $msi = Get-ChildItem "$env:RUNNER_TEMP\winfsp-*.msi" | Select-Object -First 1
+          Write-Host "Installing $($msi.Name)"
+          $p = Start-Process msiexec -Wait -PassThru -ArgumentList @(
+            '/i', "`"$($msi.FullName)`"", '/qn', '/norestart', 'ADDLOCAL=ALL',
+            '/l*v', "`"$env:RUNNER_TEMP\winfsp-install.log`"")
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\winfsp-install.log" -Tail 50; exit $p.ExitCode }
+
+      - name: Install WiX Toolset 3.14
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\wix.zip"
+          Invoke-WebRequest https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip -OutFile $zip
+          Expand-Archive $zip -DestinationPath C:\wix\bin
+
+      - name: Install FUSE for Cygwin (from WinFsp)
+        run: |
+          export PATH=/usr/local/bin:/usr/bin:$PATH
+          installdir="$(cat /proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir | tr -d '\0')"
+          sh "$installdir/opt/cygfuse/install.sh"
+
+      - name: Build
+        run: |
+          export PATH=/usr/local/bin:/usr/bin:$PATH
+          cd "$(cygpath -u "$GITHUB_WORKSPACE")"
+          make
+
+      - name: Smoke test binaries
+        run: |
+          export PATH=/usr/local/bin:/usr/bin:$PATH
+          cd "$(cygpath -u "$GITHUB_WORKSPACE")"/.build/x64/root/bin
+          ./sshfs -V
+          ./ssh -V
+          ./sshfs-win 2>&1 | head -5 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sshfs-win-msi-x64
+          path: .build/x64/dist/*.msi
+          if-no-files-found: error
