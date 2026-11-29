@@ -73,16 +73,19 @@ jobs:
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           make
 
-      - name: Smoke test binaries
-        run: |
-          export PATH=/usr/local/bin:/usr/bin:/cygdrive/c/Windows/system32:/cygdrive/c/Windows:/cygdrive/c/Windows/System32/WindowsPowerShell/v1.0
-          cd "$(cygpath -u "$GITHUB_WORKSPACE")"/.build/x64/root/bin
-          ./sshfs -V
-          ./ssh -V
-          ./sshfs-win 2>&1 | head -5 || true
-
       - uses: actions/upload-artifact@v5
         with:
           name: sshfs-win-msi-x64
           path: .build/x64/dist/*.msi
           if-no-files-found: error
+
+      - name: Smoke test binaries
+        run: |
+          export PATH=/usr/local/bin:/usr/bin:/cygdrive/c/Windows/system32:/cygdrive/c/Windows:/cygdrive/c/Windows/System32/WindowsPowerShell/v1.0
+          cd "$(cygpath -u "$GITHUB_WORKSPACE")"/.build/x64/root/bin
+          ls -la
+          for exe in sshfs ssh sshfs-win; do
+            echo "== $exe"; cygcheck ./$exe.exe | grep -iv 'system32' || true
+          done
+          echo "== sshfs -V"; ./sshfs.exe -V
+          echo "== ssh -V"; ./ssh.exe -V
