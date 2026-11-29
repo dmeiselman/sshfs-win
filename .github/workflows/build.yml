@@ -79,17 +79,18 @@ jobs:
           path: .build/x64/dist/*.msi
           if-no-files-found: error
 
+      # Run from a native shell: launching the bundled binaries from Cygwin bash mixes
+      # two cygwin1.dll copies in one process tree and the child exits with 127.
+      # In production the WinFsp launcher starts them natively, as here.
       - name: Smoke test binaries
+        shell: pwsh
+        working-directory: .build/x64/root/bin
         run: |
-          export PATH=/usr/local/bin:/usr/bin:/cygdrive/c/Windows/system32:/cygdrive/c/Windows:/cygdrive/c/Windows/System32/WindowsPowerShell/v1.0
-          set +e
-          cd "$(cygpath -u "$GITHUB_WORKSPACE")"/.build/x64/root/bin
-          ls -la
-          for exe in sshfs ssh sshfs-win; do
-            echo "== $exe"; cygcheck ./$exe.exe | grep -iv 'system32' || true
-          done
-          echo "== build-tree sshfs -V (system DLLs)"; ../../src/sshfs/build/sshfs.exe -V; echo "rc=$?"
-          echo "== bundled sshfs -V"; ./sshfs.exe -V; echo "rc=$?"
-          echo "== strace tail"; strace ./sshfs.exe -V 2>&1 | grep -iE 'winfsp|fuse|error|exit|load' | tail -40 || true
-          reg="/proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir"; ls -la "$(tr -d '\0' < $reg)bin" | grep -i dll
-          echo "== ssh -V"; ./ssh.exe -V
+          $ErrorActionPreference = 'Stop'
+          function Check($exe, $arg) {
+            Write-Host "== $exe $arg"
+            & ".\$exe" $arg 2>&1 | Write-Host
+            if ($LASTEXITCODE -ne 0) { throw "$exe $arg exited with $LASTEXITCODE" }
+          }
+          Check sshfs.exe -V
+          Check ssh.exe -V
