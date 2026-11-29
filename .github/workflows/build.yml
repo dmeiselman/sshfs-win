@@ -28,7 +28,7 @@ jobs:
           git config --global core.autocrlf false
           git config --global core.eol lf
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
 
@@ -63,25 +63,25 @@ jobs:
 
       - name: Install FUSE for Cygwin (from WinFsp)
         run: |
-          export PATH=/usr/local/bin:/usr/bin:$PATH
+          export PATH=/usr/local/bin:/usr/bin:/cygdrive/c/Windows/system32:/cygdrive/c/Windows:/cygdrive/c/Windows/System32/WindowsPowerShell/v1.0
           installdir="$(cat /proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir | tr -d '\0')"
           sh "$installdir/opt/cygfuse/install.sh"
 
       - name: Build
         run: |
-          export PATH=/usr/local/bin:/usr/bin:$PATH
+          export PATH=/usr/local/bin:/usr/bin:/cygdrive/c/Windows/system32:/cygdrive/c/Windows:/cygdrive/c/Windows/System32/WindowsPowerShell/v1.0
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           make
 
       - name: Smoke test binaries
         run: |
-          export PATH=/usr/local/bin:/usr/bin:$PATH
+          export PATH=/usr/local/bin:/usr/bin:/cygdrive/c/Windows/system32:/cygdrive/c/Windows:/cygdrive/c/Windows/System32/WindowsPowerShell/v1.0
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"/.build/x64/root/bin
           ./sshfs -V
           ./ssh -V
           ./sshfs-win 2>&1 | head -5 || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: sshfs-win-msi-x64
           path: .build/x64/dist/*.msi

@@ -102,7 +102,7 @@ $(Status)/make: $(Status)/config
 
 $(Status)/config: $(Status)/patch
 	mkdir -p $(SrcDir)/sshfs/build
-	cd $(SrcDir)/sshfs/build && meson ..
+	cd $(SrcDir)/sshfs/build && meson setup ..
 	touch $(Status)/config
 
 $(Status)/patch: $(Status)/clone
