@@ -211,6 +211,7 @@ jobs:
             if ($LASTEXITCODE -eq 0 -or "$out" -notmatch 'invalid') { throw "not rejected: $inst" }
           }
           if (Test-Path $marker) { throw "injected command ran" }
+          exit 0   # the rejected invocations above leave $LASTEXITCODE=1
 
       - name: Upload logs
         if: always()
