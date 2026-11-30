@@ -201,6 +201,17 @@ jobs:
       - name: Mount test (net use, via WinFsp launcher)
         run: ./.github/scripts/mount-test.ps1 -Mode netuse -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
 
+      - name: Option-injection UNC paths are rejected
+        run: |
+          $exe = 'C:\Program Files\SSHFS-Win\bin\sshfs-win.exe'
+          $marker = "$env:RUNNER_TEMP\pwned.txt"
+          foreach ($inst in @("[-oProxyCommand cmd.exe /c echo x>$marker]", '-oProxyCommand calc', 'alice@-host')) {
+            $out = & $exe svc "\sshfs\$inst" Y: $env:USERNAME 2>&1
+            Write-Host "$inst -> rc=$LASTEXITCODE $out"
+            if ($LASTEXITCODE -eq 0 -or "$out" -notmatch 'invalid') { throw "not rejected: $inst" }
+          }
+          if (Test-Path $marker) { throw "injected command ran" }
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v5

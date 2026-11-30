@@ -15,6 +15,7 @@
 #include <assert.h>
 #include <fcntl.h>
 #include <pwd.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -62,6 +63,58 @@ static void concat_argv(char *dst[], char *src[])
         ;
     for (; 0 != (*dst = *src); dst++, src++)
         ;
+}
+
+/*
+ * Defense in depth against option injection: the instance name of the UNC path
+ * becomes the ssh destination. A destination that starts with '-' (optionally
+ * inside IPv6-style brackets) would be parsed by ssh as an option, e.g.
+ * \\sshfs\[-oProxyCommand calc]. Under the WinFsp launcher this runs as SYSTEM.
+ */
+static int valid_userhost(const char *userhost)
+{
+    const char *p, *host;
+
+    if ('\0' == userhost[0])
+        return 0;
+    for (p = userhost; *p; p++)
+    {
+        unsigned char c = (unsigned char)*p;
+        if (c <= ' ' || 0x7f == c || '"' == c || '\'' == c || '`' == c)
+            return 0;
+    }
+
+    host = strrchr(userhost, '@');
+    if (0 != host)
+    {
+        if (host == userhost || '-' == userhost[0])
+            return 0;           /* empty or option-like remote user */
+        host++;
+    }
+    else
+        host = userhost;
+    if ('[' == host[0])
+        host++;
+    if ('\0' == host[0] || '-' == host[0])
+        return 0;
+
+    return 1;
+}
+
+static int valid_port(const char *port)
+{
+    unsigned long value = 0;
+    const char *p;
+
+    if ('\0' == port[0] || 5 < strlen(port))
+        return 0;
+    for (p = port; *p; p++)
+    {
+        if ('0' > *p || *p > '9')
+            return 0;
+        value = value * 10 + (*p - '0');
+    }
+    return 1 <= value && value <= 65535;
 }
 
 static void opt_escape(const char *opt, char *escaped, size_t size)
@@ -244,6 +297,16 @@ static int do_svc(int argc, char *argv[])
     if (*p)
         *p++ = '\0';
     path = p;
+    if (!valid_userhost(userhost))
+    {
+        fprintf(stderr, "sshfs-win: invalid user@host in UNC path: %s\n", userhost);
+        return 1;
+    }
+    if (0 != port && !valid_port(port))
+    {
+        fprintf(stderr, "sshfs-win: invalid port in UNC path: %s\n", port);
+        return 1;
+    }
     if (port != 0)
     {
         opt_escape(port, escaped, sizeof escaped);
