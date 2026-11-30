@@ -15,6 +15,7 @@
 #include <assert.h>
 #include <fcntl.h>
 #include <pwd.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -62,6 +63,15 @@ static void concat_argv(char *dst[], char *src[])
         ;
     for (; 0 != (*dst = *src); dst++, src++)
         ;
+}
+
+static void remove_empty_args(char *argv[])
+{
+    char **dst = argv;
+    for (; 0 != *argv; argv++)
+        if ('\0' != (*argv)[0])
+            *dst++ = *argv;
+    *dst = 0;
 }
 
 static void opt_escape(const char *opt, char *escaped, size_t size)
@@ -190,15 +200,15 @@ static int do_svc(int argc, char *argv[])
     "-f",                               \
     "-orellinks",                       \
     "-ofstypename=SSHFS",               \
-    "-o ssh_command=/usr/bin/ssh.exe",  \
-    "-oUserKnownHostsFile=/dev/null",   \
-    "-oStrictHostKeyChecking=no"
+    "-o ssh_command=/usr/bin/ssh.exe"
 
     if (3 > argc || 200 < argc)
         usage();
 
     struct passwd *passwd = 0;
     char idmap[64], authmeth[64 + 1024], volpfx[256], portopt[256], remote[256];
+    char hostkey[64], knownhosts[64 + 1024];
+    uint32_t hostkeymode;
     char escaped[1024];
     char *cls, *locuser, *locuser_nodom, *userhost, *port, *root, *path, *p;
 
@@ -316,23 +326,37 @@ static int do_svc(int argc, char *argv[])
         snprintf(authmeth, sizeof authmeth,
             "-oPreferredAuthentications=publickey");
 
+    /*
+     * Host key verification. Registry value HostKeyChecking (DWORD) under the
+     * launcher class key (e.g. HKLM\SOFTWARE\WOW6432Node\WinFsp\Services\sshfs):
+     *   absent or 1: accept-new: trust a host on first connection, refuse it if
+     *                its key later changes (default)
+     *   2:           yes: the host key must already be in known_hosts
+     *   0:           no: do not verify host keys (legacy behavior; insecure,
+     *                allows man-in-the-middle attacks)
+     * Keys are recorded in the local user's ~/.ssh/known_hosts.
+     */
+    hostkeymode = reg_get(cls, "HostKeyChecking");
+    snprintf(hostkey, sizeof hostkey, "-oStrictHostKeyChecking=%s",
+        0 == hostkeymode ? "no" : 2 == hostkeymode ? "yes" : "accept-new");
+    if (0 == hostkeymode)
+        snprintf(knownhosts, sizeof knownhosts, "-oUserKnownHostsFile=/dev/null");
+    else if (0 != passwd)
+    {
+        opt_escape(passwd->pw_dir, escaped, sizeof escaped);
+        snprintf(knownhosts, sizeof knownhosts,
+            "-oUserKnownHostsFile=\"%s/.ssh/known_hosts\"", escaped);
+    }
+    else
+        knownhosts[0] = '\0';  /* ssh default for the process user */
+
     char *sshfs_argv[256] =
     {
-        sshfs, SSHFS_ARGS, idmap, authmeth, volpfx, portopt, remote, argv[2], 0,
+        sshfs, SSHFS_ARGS, hostkey, knownhosts, idmap, authmeth, volpfx, portopt, remote, argv[2], 0,
     };
 
-    if ('\0' == portopt[0])
-    {
-        /* if not passing a port option, remove it from sshfs_argv */
-        int portopt_idx = 0;
-        while (sshfs_argv[portopt_idx] != portopt)
-            portopt_idx++;
-        while (sshfs_argv[portopt_idx] != 0)
-        {
-            sshfs_argv[portopt_idx] = sshfs_argv[portopt_idx + 1];
-            portopt_idx++;
-        }
-    }
+    /* drop options that are not in use (empty portopt, knownhosts) */
+    remove_empty_args(sshfs_argv);
 
     if (4 <= argc)
         concat_argv(sshfs_argv, argv + 4);
