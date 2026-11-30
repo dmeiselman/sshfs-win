@@ -39,6 +39,8 @@ function Wait-Drive([int]$Seconds) {
     return $false
 }
 
+if (Test-Path "$Drive\") { throw "drive $Drive is already in use (stale mount from an earlier test?)" }
+$before = @(Get-Process sshfs -ErrorAction SilentlyContinue | ForEach-Object Id)
 Write-Host "== mounting $unc on $Drive ($Mode)"
 if ($Mode -eq 'direct') {
     $svcArgs = @('svc', $unc.Substring(1), $Drive, $User)
@@ -165,7 +167,12 @@ try {
 } finally {
     Write-Host "== unmounting"
     if ($Mode -eq 'direct') {
+        # sshfs-win execs sshfs.exe, which Cygwin runs as a separate Windows process:
+        # stop both, then wait for the drive to go away.
+        Get-Process sshfs -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id } | Stop-Process -Force
         if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+        for ($i = 0; $i -lt 20 -and (Test-Path "$Drive\"); $i++) { Start-Sleep 1 }
+        if (Test-Path "$Drive\") { Write-Host "WARNING: $Drive still mounted after stopping sshfs" }
     } else {
         net use $Drive /delete /y 2>&1 | Write-Host
     }
