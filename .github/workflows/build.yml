@@ -168,7 +168,7 @@ jobs:
           if (-not $server) { throw "sftp-server not found in Cygwin" }
           Write-Host "using $server"
           Start-Process C:\cygwin\bin\socat.exe -WindowStyle Hidden -RedirectStandardError "$env:RUNNER_TEMP\socat.log" `
-            -ArgumentList @('TCP-LISTEN:7022,bind=127.0.0.1,reuseaddr,fork', "EXEC:$server -d /cygdrive/c/sftproot")
+            -ArgumentList "TCP-LISTEN:7022,bind=127.0.0.1,reuseaddr,fork `"EXEC:$server -d /cygdrive/c/sftproot`""
           Start-Sleep 2
           if (-not (Get-NetTCPConnection -LocalPort 7022 -State Listen -ErrorAction SilentlyContinue)) { Get-Content "$env:RUNNER_TEMP\socat.log"; throw "socat not listening" }
 
