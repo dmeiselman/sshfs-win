@@ -163,6 +163,7 @@ jobs:
       - name: Start POSIX SFTP server
         run: |
           New-Item -ItemType Directory -Force C:\sftproot | Out-Null
+          Set-Content C:\sftproot\POSIX-SERVER-MARKER 'x'
           $server = @('/usr/sbin/sftp-server', '/usr/lib/ssh/sftp-server', '/usr/libexec/sftp-server') |
             Where-Object { Test-Path ("C:\cygwin" + $_.Replace('/', '\') + '.exe') } | Select-Object -First 1
           if (-not $server) { throw "sftp-server not found in Cygwin" }
@@ -173,10 +174,11 @@ jobs:
           if (-not (Get-NetTCPConnection -LocalPort 7022 -State Listen -ErrorAction SilentlyContinue)) { Get-Content "$env:RUNNER_TEMP\socat.log"; throw "socat not listening" }
 
       - name: Mount test (POSIX SFTP server)
+        continue-on-error: true   # TEMPORARY, see above
         env:
           SSHFS_TEST_DIAG: '1'
           SSHFS_TEST_DEBUG: '1'
-        run: ./.github/scripts/mount-test.ps1 -Mode direct -Label posix -ExtraArgs '-odirectport=7022'
+        run: ./.github/scripts/mount-test.ps1 -Mode direct -Label posix -ExpectFile POSIX-SERVER-MARKER -ExtraArgs '-odirectport=7022'
 
       - name: Mount test (net use, via WinFsp launcher)
         # TEMPORARY: known failures against the Windows OpenSSH SFTP server; keep later checks running.

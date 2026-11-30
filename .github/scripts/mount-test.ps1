@@ -12,6 +12,7 @@ param(
     [string]$User = $env:USERNAME,
     [string[]]$ExtraArgs = @(),   # appended to `sshfs-win svc` (direct mode), e.g. -o directport=7000
     [string]$Label = '',
+    [string]$ExpectFile = '',     # file that must be visible in the mounted root (proves which server we reached)
     [string]$LogDir = $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() })
 )
 $ErrorActionPreference = 'Stop'
@@ -54,6 +55,13 @@ if (-not (Wait-Drive 45)) {
     throw "drive $Drive did not appear"
 }
 Write-Host "mounted"
+if ($ExpectFile) {
+    if (-not (Test-Path "$Drive\$ExpectFile")) {
+        Get-ChildItem "$Drive\" | Select-Object -First 20 | Out-String | Write-Host
+        throw "marker $ExpectFile not visible: not connected to the expected server"
+    }
+    Write-Host "marker $ExpectFile visible: connected to the expected server"
+}
 
 function Read-Shared([string]$Path) {
     # the log is still open for writing by sshfs
@@ -83,6 +91,10 @@ if ($env:SSHFS_TEST_DIAG) {
     if (Test-Path $d) { Write-Host "== new dir (owner: $((Get-Acl $d).Owner))"; icacls $d 2>&1 | Write-Host }
     LogSlice { [IO.File]::WriteAllText("$d\f.txt", 'x') } 'WriteAllText'
     if (Test-Path "$d\f.txt") { Write-Host "== new file"; icacls "$d\f.txt" 2>&1 | Write-Host }
+    Set-Content "$d\r1.txt" 'r'
+    LogSlice { Rename-Item "$d\r1.txt" 'r2.txt' } 'Rename'
+    Write-Host "after rename: r1=$(Test-Path "$d\r1.txt") r2=$(Test-Path "$d\r2.txt")"
+    LogSlice { Remove-Item "$d\f.txt" } 'Delete'
     Write-Host "== whoami"; whoami /user 2>&1 | Write-Host
 }
 
