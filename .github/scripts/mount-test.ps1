@@ -76,7 +76,8 @@ if ($env:SSHFS_TEST_DIAG) {
     icacls "$Drive\" 2>&1 | Write-Host
     $d = "$Drive\diag-$(Get-Random)"
     LogSlice { [IO.Directory]::CreateDirectory($d) | Out-Null } 'CreateDirectory'
-    if (Test-Path $d) { Write-Host "== new dir"; icacls $d 2>&1 | Write-Host }
+    Write-Host "process default owner: $([Security.Principal.WindowsIdentity]::GetCurrent().Owner.Translate([Security.Principal.NTAccount]))"
+    if (Test-Path $d) { Write-Host "== new dir (owner: $((Get-Acl $d).Owner))"; icacls $d 2>&1 | Write-Host }
     LogSlice { [IO.File]::WriteAllText("$d\f.txt", 'x') } 'WriteAllText'
     if (Test-Path "$d\f.txt") { Write-Host "== new file"; icacls "$d\f.txt" 2>&1 | Write-Host }
     Write-Host "== whoami"; whoami /user 2>&1 | Write-Host
