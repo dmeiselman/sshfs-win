@@ -104,6 +104,8 @@ jobs:
         # build: this branch's MSI. upstream: last official release (baseline).
         variant: [build, upstream]
     name: mount-test (${{ matrix.variant }})
+    # The official release is a baseline for comparison; its failures are expected.
+    continue-on-error: ${{ matrix.variant == 'upstream' }}
     defaults:
       run:
         shell: pwsh
@@ -143,12 +145,12 @@ jobs:
           & "$env:SSH_BIN\sftp.exe" -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL -b "$env:RUNNER_TEMP\batch.txt" "$env:USERNAME@localhost" 2>&1 | Select-Object -First 30
 
       - name: Mount test (direct, as current user)
-        # TEMPORARY: known failures against the Windows OpenSSH SFTP server; keep later checks running.
-        continue-on-error: true
         env:
           SSHFS_TEST_DIAG: '1'
           SSHFS_TEST_DEBUG: '1'
-        run: ./.github/scripts/mount-test.ps1 -Mode direct
+        # Windows OpenSSH's sftp-server cannot rename/delete files that still have open
+        # handles; these pass against the POSIX server below.
+        run: ./.github/scripts/mount-test.ps1 -Mode direct -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
 
       # POSIX-semantics server: Cygwin's sftp-server behind socat; sshfs connects
       # with -o directport (no ssh). Representative of Linux servers for file ops.
@@ -161,7 +163,6 @@ jobs:
           packages: openssh,socat
 
       - name: Mount test (POSIX SFTP server)
-        continue-on-error: true   # TEMPORARY, see above
         env:
           SSHFS_TEST_DIAG: '1'
           SSHFS_TEST_DEBUG: '1'
@@ -188,9 +189,7 @@ jobs:
           }
 
       - name: Mount test (net use, via WinFsp launcher)
-        # TEMPORARY: known failures against the Windows OpenSSH SFTP server; keep later checks running.
-        continue-on-error: true
-        run: ./.github/scripts/mount-test.ps1 -Mode netuse
+        run: ./.github/scripts/mount-test.ps1 -Mode netuse -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
 
       - name: Upload logs
         if: always()

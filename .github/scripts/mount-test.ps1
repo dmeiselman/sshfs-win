@@ -13,6 +13,7 @@ param(
     [string[]]$ExtraArgs = @(),   # appended to `sshfs-win svc` (direct mode), e.g. -o directport=7000
     [string]$Label = '',
     [string]$ExpectFile = '',     # file that must be visible in the mounted root (proves which server we reached)
+    [string[]]$KnownFailures = @(), # check names expected to fail with this server (reported, not counted)
     [switch]$NoRemoteUser,        # \\sshfs.k\HOST form (needed with -o directport, which resolves the whole name)
     [string]$LogDir = $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() })
 )
@@ -106,9 +107,11 @@ $probes = New-Object System.Collections.Generic.List[string]
 function Check([string]$Name, [scriptblock]$Body, [switch]$Probe) {
     try {
         & $Body
-        Write-Host "PASS  $Name"
+        if ($KnownFailures -contains $Name) { Write-Host "PASS  $Name (listed as known failure: remove it from -KnownFailures)" }
+        else { Write-Host "PASS  $Name" }
     } catch {
         if ($Probe) { Write-Host "PROBE-FAIL  $Name : $_"; $probes.Add($Name) }
+        elseif ($KnownFailures -contains $Name) { Write-Host "KNOWN-FAIL  $Name : $_" }
         else { Write-Host "FAIL  $Name : $_"; $failures.Add($Name) }
     }
 }
