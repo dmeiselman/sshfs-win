@@ -12,8 +12,8 @@ param(
     [string]$User = $env:USERNAME,
     [string[]]$ExtraArgs = @(),   # appended to `sshfs-win svc` (direct mode), e.g. -o directport=7000
     [string]$Label = '',
-    [string]$ExpectFile = '',
-    [switch]$NoRemoteUser,        # \\sshfs.k\HOST form (needed with -o directport, which resolves the whole name)     # file that must be visible in the mounted root (proves which server we reached)
+    [string]$ExpectFile = '',     # file that must be visible in the mounted root (proves which server we reached)
+    [switch]$NoRemoteUser,        # \\sshfs.k\HOST form (needed with -o directport, which resolves the whole name)
     [string]$LogDir = $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() })
 )
 $ErrorActionPreference = 'Stop'
