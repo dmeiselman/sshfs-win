@@ -98,6 +98,12 @@ jobs:
   mount-test:
     needs: build
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # build: this branch's MSI. upstream: last official release (baseline).
+        variant: [build, upstream]
+    name: mount-test (${{ matrix.variant }})
     defaults:
       run:
         shell: pwsh
@@ -109,9 +115,14 @@ jobs:
           sparse-checkout: .github
 
       - uses: actions/download-artifact@v5
+        if: matrix.variant == 'build'
         with:
           name: sshfs-win-msi-x64
           path: msi
+
+      - name: Download official SSHFS-Win release
+        if: matrix.variant == 'upstream'
+        run: gh release download --repo winfsp/sshfs-win --pattern '*-x64.msi' --dir msi
 
       - name: Install WinFsp (latest release) and SSHFS-Win
         run: |
@@ -126,7 +137,14 @@ jobs:
       - name: Set up local SSH server
         run: ./.github/scripts/setup-sshd.ps1
 
+      - name: Server view (sftp ls)
+        run: |
+          "ls -la", "mkdir sftp-probe", "ls -la sftp-probe", "rmdir sftp-probe" | Set-Content "$env:RUNNER_TEMP\batch.txt"
+          & "$env:SSH_BIN\sftp.exe" -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL -b "$env:RUNNER_TEMP\batch.txt" "$env:USERNAME@localhost" 2>&1 | Select-Object -First 30
+
       - name: Mount test (direct, as current user)
+        env:
+          SSHFS_TEST_DIAG: '1'
         run: ./.github/scripts/mount-test.ps1 -Mode direct
 
       - name: Mount test (net use, via WinFsp launcher)
@@ -136,6 +154,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: mount-test-logs
+          name: mount-test-logs-${{ matrix.variant }}
           path: ${{ runner.temp }}/*.log
           if-no-files-found: ignore
