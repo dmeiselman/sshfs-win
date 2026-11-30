@@ -12,7 +12,8 @@ param(
     [string]$User = $env:USERNAME,
     [string[]]$ExtraArgs = @(),   # appended to `sshfs-win svc` (direct mode), e.g. -o directport=7000
     [string]$Label = '',
-    [string]$ExpectFile = '',     # file that must be visible in the mounted root (proves which server we reached)
+    [string]$ExpectFile = '',
+    [switch]$NoRemoteUser,        # \\sshfs.k\HOST form (needed with -o directport, which resolves the whole name)     # file that must be visible in the mounted root (proves which server we reached)
     [string]$LogDir = $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() })
 )
 $ErrorActionPreference = 'Stop'
@@ -26,7 +27,7 @@ if (-not $installDir) { $installDir = 'C:\Program Files\SSHFS-Win\' }
 $sshfsWin = Join-Path $installDir 'bin\sshfs-win.exe'
 if (-not (Test-Path $sshfsWin)) { throw "sshfs-win.exe not found at $sshfsWin" }
 
-$unc = "\\sshfs.k\$User@$RemoteHost"
+$unc = if ($NoRemoteUser) { "\\sshfs.k\$RemoteHost" } else { "\\sshfs.k\$User@$RemoteHost" }
 $stderrLog = Join-Path $LogDir "sshfs-$Mode$Label.stderr.log"
 $proc = $null
 

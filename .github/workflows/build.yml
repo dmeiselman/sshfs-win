@@ -178,7 +178,7 @@ jobs:
         env:
           SSHFS_TEST_DIAG: '1'
           SSHFS_TEST_DEBUG: '1'
-        run: ./.github/scripts/mount-test.ps1 -Mode direct -Drive 'Y:' -Label posix -ExpectFile POSIX-SERVER-MARKER -ExtraArgs '-odirectport=7022'
+        run: ./.github/scripts/mount-test.ps1 -Mode direct -Drive 'Y:' -Label posix -NoRemoteUser -ExpectFile POSIX-SERVER-MARKER -ExtraArgs '-odirectport=7022'
 
       - name: Mount test (net use, via WinFsp launcher)
         # TEMPORARY: known failures against the Windows OpenSSH SFTP server; keep later checks running.
