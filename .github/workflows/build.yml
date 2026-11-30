@@ -94,3 +94,48 @@ jobs:
           }
           Check sshfs.exe '-V'
           Check ssh.exe '-V'
+
+  mount-test:
+    needs: build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: sshfs-win-msi-x64
+          path: msi
+
+      - name: Install WinFsp (latest release) and SSHFS-Win
+        run: |
+          gh release download --repo winfsp/winfsp --pattern 'winfsp-*.msi' --dir $env:RUNNER_TEMP
+          foreach ($m in @((Get-ChildItem "$env:RUNNER_TEMP\winfsp-*.msi")[0], (Get-ChildItem msi\*.msi)[0])) {
+            Write-Host "Installing $($m.Name)"
+            $log = "$env:RUNNER_TEMP\$($m.BaseName).log"
+            $p = Start-Process msiexec -Wait -PassThru -ArgumentList @('/i', "`"$($m.FullName)`"", '/qn', '/norestart', '/l*v', "`"$log`"")
+            if ($p.ExitCode -ne 0) { Get-Content $log -Tail 50; exit $p.ExitCode }
+          }
+
+      - name: Set up local SSH server
+        run: ./.github/scripts/setup-sshd.ps1
+
+      - name: Mount test (direct, as current user)
+        run: ./.github/scripts/mount-test.ps1 -Mode direct
+
+      - name: Mount test (net use, via WinFsp launcher)
+        run: ./.github/scripts/mount-test.ps1 -Mode netuse
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: mount-test-logs
+          path: ${{ runner.temp }}/*.log
+          if-no-files-found: ignore

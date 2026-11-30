@@ -1,0 +1,130 @@
+# Mounts \\sshfs.k\<user>@<host> with an installed SSHFS-Win and exercises file operations.
+# Core checks must pass; "probe" checks track known upstream issues and only report.
+#
+#   mount-test.ps1 [-Mode direct|netuse] [-Drive Z:] [-RemoteHost localhost] [-User $env:USERNAME]
+#
+# direct: runs `sshfs-win svc` as the current user (no launcher).
+# netuse: goes through `net use` -> WinFsp network provider -> launcher (as users do).
+param(
+    [ValidateSet('direct', 'netuse')] [string]$Mode = 'direct',
+    [string]$Drive = 'Z:',
+    [string]$RemoteHost = 'localhost',
+    [string]$User = $env:USERNAME,
+    [string]$LogDir = $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() })
+)
+$ErrorActionPreference = 'Stop'
+
+$installDir = $null
+foreach ($k in 'HKLM:\SOFTWARE\SSHFS-Win', 'HKLM:\SOFTWARE\WOW6432Node\SSHFS-Win') {
+    $v = (Get-ItemProperty $k -ErrorAction SilentlyContinue).InstallDir
+    if ($v) { $installDir = $v; break }
+}
+if (-not $installDir) { $installDir = 'C:\Program Files\SSHFS-Win\' }
+$sshfsWin = Join-Path $installDir 'bin\sshfs-win.exe'
+if (-not (Test-Path $sshfsWin)) { throw "sshfs-win.exe not found at $sshfsWin" }
+
+$unc = "\\sshfs.k\$User@$RemoteHost"
+$stderrLog = Join-Path $LogDir "sshfs-$Mode.stderr.log"
+$proc = $null
+
+function Wait-Drive([int]$Seconds) {
+    for ($i = 0; $i -lt $Seconds; $i++) {
+        if (Test-Path "$Drive\") { return $true }
+        if ($proc -and $proc.HasExited) { return $false }
+        Start-Sleep 1
+    }
+    return $false
+}
+
+Write-Host "== mounting $unc on $Drive ($Mode)"
+if ($Mode -eq 'direct') {
+    $proc = Start-Process $sshfsWin -ArgumentList @('svc', $unc.Substring(1), $Drive, $User) `
+        -RedirectStandardError $stderrLog -RedirectStandardOutput "$stderrLog.out" -PassThru -WindowStyle Hidden
+} else {
+    net use $Drive $unc 2>&1 | Write-Host
+    if ($LASTEXITCODE -ne 0) { throw "net use failed with $LASTEXITCODE" }
+}
+if (-not (Wait-Drive 45)) {
+    if (Test-Path $stderrLog) { Get-Content $stderrLog | Write-Host }
+    throw "drive $Drive did not appear"
+}
+Write-Host "mounted"
+
+$failures = New-Object System.Collections.Generic.List[string]
+$probes = New-Object System.Collections.Generic.List[string]
+function Check([string]$Name, [scriptblock]$Body, [switch]$Probe) {
+    try {
+        & $Body
+        Write-Host "PASS  $Name"
+    } catch {
+        if ($Probe) { Write-Host "PROBE-FAIL  $Name : $_"; $probes.Add($Name) }
+        else { Write-Host "FAIL  $Name : $_"; $failures.Add($Name) }
+    }
+}
+
+$root = "$Drive\sshfs-win-test-$(Get-Random)"
+try {
+    Check 'mkdir' { New-Item -ItemType Directory $root | Out-Null; if (-not (Test-Path $root -PathType Container)) { throw 'missing' } }
+    Check 'write+read small file' {
+        Set-Content "$root\hello.txt" 'hello sshfs' -NoNewline
+        if ((Get-Content "$root\hello.txt" -Raw) -ne 'hello sshfs') { throw 'content mismatch' }
+    }
+    Check 'append' {
+        Add-Content "$root\hello.txt" ' again' -NoNewline
+        if ((Get-Content "$root\hello.txt" -Raw) -ne 'hello sshfs again') { throw 'content mismatch' }
+    }
+    Check 'rename' {
+        Rename-Item "$root\hello.txt" 'renamed.txt'
+        if (-not (Test-Path "$root\renamed.txt") -or (Test-Path "$root\hello.txt")) { throw 'rename not visible' }
+    }
+    Check 'overwrite existing via move' {
+        Set-Content "$root\a.txt" 'A'; Set-Content "$root\b.txt" 'B'
+        Move-Item "$root\a.txt" "$root\b.txt" -Force
+        if ((Get-Content "$root\b.txt" -Raw).Trim() -ne 'A') { throw 'overwrite failed' }
+    }
+    Check 'large file round-trip (32 MiB, sha256)' {
+        $local = Join-Path ([IO.Path]::GetTempPath()) "big-$(Get-Random).bin"
+        $bytes = New-Object byte[] (32MB); (New-Object Random 42).NextBytes($bytes)
+        [IO.File]::WriteAllBytes($local, $bytes)
+        Copy-Item $local "$root\big.bin"
+        $a = (Get-FileHash $local).Hash; $b = (Get-FileHash "$root\big.bin").Hash
+        Remove-Item $local
+        if ($a -ne $b) { throw "hash mismatch $a vs $b" }
+    }
+    Check 'directory listing (500 files)' {
+        New-Item -ItemType Directory "$root\many" | Out-Null
+        1..500 | ForEach-Object { [IO.File]::WriteAllText("$root\many\f$_.txt", "$_") }
+        $n = (Get-ChildItem "$root\many").Count
+        if ($n -ne 500) { throw "listed $n of 500" }
+    }
+    Check 'delete file' {
+        Remove-Item "$root\renamed.txt"
+        if (Test-Path "$root\renamed.txt") { throw 'still present' }
+    }
+    Check 'unicode filename' {
+        $u = "$root\$([char]0x00e9)t$([char]0x00e9)-$([char]0x6587)$([char]0x4ef6).txt"
+        Set-Content $u 'u'; if (-not (Test-Path $u)) { throw 'not found after create' }
+    }
+    Check 'git init (issue #53)' -Probe {
+        if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'git not installed' }
+        git init -q "$root\repo" 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "git init exited $LASTEXITCODE" }
+    }
+    Check 'mkdir on existing dir reports exists (issue #472)' -Probe {
+        try { [IO.Directory]::CreateDirectory($root) | Out-Null } catch { throw "CreateDirectory on existing dir: $($_.Exception.Message)" }
+    }
+    Check 'recursive delete' { Remove-Item $root -Recurse -Force; if (Test-Path $root) { throw 'still present' } }
+} finally {
+    Write-Host "== unmounting"
+    if ($Mode -eq 'direct') {
+        if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+    } else {
+        net use $Drive /delete /y 2>&1 | Write-Host
+    }
+    if (Test-Path $stderrLog) { Write-Host "== sshfs stderr"; Get-Content $stderrLog | Select-Object -Last 40 | Write-Host }
+}
+
+Write-Host ""
+Write-Host "core failures: $($failures.Count)  probe failures (known issues): $($probes.Count)"
+if ($probes.Count) { Write-Host "probes failing: $($probes -join ', ')" }
+if ($failures.Count) { throw "mount test failed: $($failures -join ', ')" }
