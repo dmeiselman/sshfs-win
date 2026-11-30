@@ -38,7 +38,9 @@ function Wait-Drive([int]$Seconds) {
 
 Write-Host "== mounting $unc on $Drive ($Mode)"
 if ($Mode -eq 'direct') {
-    $proc = Start-Process $sshfsWin -ArgumentList @('svc', $unc.Substring(1), $Drive, $User) `
+    $svcArgs = @('svc', $unc.Substring(1), $Drive, $User)
+    if ($env:SSHFS_TEST_DEBUG) { $svcArgs += '-odebug,sshfs_debug' }
+    $proc = Start-Process $sshfsWin -ArgumentList $svcArgs `
         -RedirectStandardError $stderrLog -RedirectStandardOutput "$stderrLog.out" -PassThru -WindowStyle Hidden
 } else {
     net use $Drive $unc 2>&1 | Write-Host
@@ -133,7 +135,7 @@ try {
     } else {
         net use $Drive /delete /y 2>&1 | Write-Host
     }
-    if (Test-Path $stderrLog) { Write-Host "== sshfs stderr"; Get-Content $stderrLog | Select-Object -Last 40 | Write-Host }
+    if (Test-Path $stderrLog) { Write-Host "== sshfs stderr (tail; full log in artifacts)"; Get-Content $stderrLog | Select-Object -Last 40 | Write-Host }
 }
 
 Write-Host ""

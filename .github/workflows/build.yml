@@ -145,6 +145,7 @@ jobs:
       - name: Mount test (direct, as current user)
         env:
           SSHFS_TEST_DIAG: '1'
+          SSHFS_TEST_DEBUG: '1'
         run: ./.github/scripts/mount-test.ps1 -Mode direct
 
       - name: Mount test (net use, via WinFsp launcher)
