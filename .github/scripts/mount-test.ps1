@@ -10,6 +10,8 @@ param(
     [string]$Drive = 'Z:',
     [string]$RemoteHost = 'localhost',
     [string]$User = $env:USERNAME,
+    [string[]]$ExtraArgs = @(),   # appended to `sshfs-win svc` (direct mode), e.g. -o directport=7000
+    [string]$Label = '',
     [string]$LogDir = $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() })
 )
 $ErrorActionPreference = 'Stop'
@@ -24,7 +26,7 @@ $sshfsWin = Join-Path $installDir 'bin\sshfs-win.exe'
 if (-not (Test-Path $sshfsWin)) { throw "sshfs-win.exe not found at $sshfsWin" }
 
 $unc = "\\sshfs.k\$User@$RemoteHost"
-$stderrLog = Join-Path $LogDir "sshfs-$Mode.stderr.log"
+$stderrLog = Join-Path $LogDir "sshfs-$Mode$Label.stderr.log"
 $proc = $null
 
 function Wait-Drive([int]$Seconds) {
@@ -40,6 +42,7 @@ Write-Host "== mounting $unc on $Drive ($Mode)"
 if ($Mode -eq 'direct') {
     $svcArgs = @('svc', $unc.Substring(1), $Drive, $User)
     if ($env:SSHFS_TEST_DEBUG) { $svcArgs += '-odebug,sshfs_debug' }
+    $svcArgs += $ExtraArgs
     $proc = Start-Process $sshfsWin -ArgumentList $svcArgs `
         -RedirectStandardError $stderrLog -RedirectStandardOutput "$stderrLog.out" -PassThru -WindowStyle Hidden
 } else {
@@ -58,13 +61,13 @@ function Read-Shared([string]$Path) {
     try { (New-Object IO.StreamReader $fs).ReadToEnd() -split "`r?`n" } finally { $fs.Dispose() }
 }
 
-function LogSlice([scriptblock]$Op, [string]$Label) {
+function LogSlice([scriptblock]$Op, [string]$What) {
     Start-Sleep -Milliseconds 500
     $n0 = if (Test-Path $stderrLog) { @(Read-Shared $stderrLog).Count } else { 0 }
-    try { & $Op; Write-Host "$Label ok" } catch { Write-Host "$Label : $($_.Exception.Message)" }
+    try { & $Op; Write-Host "$What ok" } catch { Write-Host "$What : $($_.Exception.Message)" }
     Start-Sleep -Milliseconds 1500
     if (Test-Path $stderrLog) {
-        Write-Host "---- debug log during $Label"
+        Write-Host "---- debug log during $What"
         @(Read-Shared $stderrLog) | Select-Object -Skip $n0 -First 120 | Write-Host
         Write-Host "---- end"
     }
