@@ -161,8 +161,8 @@ try {
     }
     Check 'git init (issue #53)' -Probe {
         if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'git not installed' }
-        git init -q "$root\repo" 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "git init exited $LASTEXITCODE" }
+        $out = git init -q "$root\repo" 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 0) { throw "git init exited $LASTEXITCODE`n$out" }
     }
     Check 'mkdir on existing dir reports exists (issue #472)' -Probe {
         try { [IO.Directory]::CreateDirectory($root) | Out-Null } catch { throw "CreateDirectory on existing dir: $($_.Exception.Message)" }
@@ -187,3 +187,4 @@ Write-Host ""
 Write-Host "core failures: $($failures.Count)  probe failures (known issues): $($probes.Count)"
 if ($probes.Count) { Write-Host "probes failing: $($probes -join ', ')" }
 if ($failures.Count) { throw "mount test failed: $($failures -join ', ')" }
+exit 0   # don't let a probe's native exit code (e.g. git) decide the result
