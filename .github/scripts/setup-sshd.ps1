@@ -21,6 +21,13 @@ if (-not (Get-Service sshd -ErrorAction SilentlyContinue)) {
     if ($LASTEXITCODE -ne 0) { throw "install-sshd.ps1 failed" }
 }
 
+# Use the OpenSSH that the sshd service runs from (the runner image may already
+# have the Windows inbox OpenSSH server under System32).
+$svcPath = (Get-CimInstance Win32_Service -Filter "Name='sshd'").PathName.Trim('"')
+$sshDir = Split-Path $svcPath -Parent
+Write-Host "using OpenSSH in $sshDir"
+if ($env:GITHUB_ENV) { "SSH_BIN=$sshDir" | Add-Content $env:GITHUB_ENV }
+
 # First start generates host keys and C:\ProgramData\ssh\sshd_config.
 Start-Service sshd
 Write-Host "sshd: $((Get-Service sshd).Status)"
