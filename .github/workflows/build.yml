@@ -73,6 +73,16 @@ jobs:
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           make
 
+      # patch(1) applies hunks by context and can silently land in the wrong function
+      # after upstream code moves (it did: 40-chown landed in sshfs_chmod on 3.7.7).
+      - name: Verify patches landed where intended
+        run: |
+          src="$(cygpath -u "$GITHUB_WORKSPACE")/.build/x64/src/sshfs/sshfs.c"
+          body() { sed -n "/^static int $1(/,/^}/p" "$src"; }
+          [ "$(body sshfs_chown | grep -c 'return -ENOSYS')" = 1 ] || { echo "40-chown not in sshfs_chown"; exit 1; }
+          [ "$(body sshfs_chmod | grep -c 'return -ENOSYS')" = 0 ] || { echo "40-chown landed in sshfs_chmod"; exit 1; }
+          echo "patch placement OK"
+
       - uses: actions/upload-artifact@v5
         with:
           name: sshfs-win-msi-x64

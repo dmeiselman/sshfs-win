@@ -1,0 +1,22 @@
+--- a/sshfs.c
++++ b/sshfs.c
+@@ -2859,6 +2859,19 @@
+ static int sshfs_chown(const char *path, uid_t uid, gid_t gid,
+                        struct fuse_file_info *fi)
+ {
++#if defined(__CYGWIN__)
++	/*
++	 * Without an id mapping (idmap=none, the SSHFS-Win default) uid/gid are
++	 * local Windows-derived ids that mean nothing on the server; sending them
++	 * makes the server refuse the SETSTAT. WinFsp calls chown right after
++	 * creating a file whenever the owner in the Windows security descriptor
++	 * differs from the caller (e.g. elevated administrators, whose default
++	 * owner is BUILTIN\Administrators), which turned successful creates into
++	 * "access denied". ENOSYS tells WinFsp that ownership cannot be changed.
++	 */
++	if (sshfs.idmap == IDMAP_NONE && !sshfs.remote_uid_detected)
++		return -ENOSYS;
++#endif
+ 	(void) fi;
+ 	int err;
+ 	struct buffer buf;
