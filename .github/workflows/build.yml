@@ -174,11 +174,18 @@ jobs:
             Where-Object { Test-Path ("C:\cygwin" + $_.Replace('/', '\') + '.exe') } | Select-Object -First 1
           if (-not $server) { throw "sftp-server not found in Cygwin" }
           Write-Host "using $server"
+          # sftp-server.exe is not next to the Cygwin DLLs; make them findable.
+          $env:PATH = "C:\cygwin\bin;$env:PATH"
           Start-Process C:\cygwin\bin\socat.exe -WindowStyle Hidden -RedirectStandardError "$env:RUNNER_TEMP\socat.log" `
-            -ArgumentList "TCP-LISTEN:7022,bind=127.0.0.1,reuseaddr,fork `"EXEC:$server -d /cygdrive/c/sftproot`""
+            -ArgumentList "-d -d TCP-LISTEN:7022,bind=127.0.0.1,reuseaddr,fork `"EXEC:$server -d /cygdrive/c/sftproot`""
           Start-Sleep 2
           if (-not (Get-NetTCPConnection -LocalPort 7022 -State Listen -ErrorAction SilentlyContinue)) { Get-Content "$env:RUNNER_TEMP\socat.log"; throw "socat not listening" }
-          ./.github/scripts/mount-test.ps1 -Mode direct -Drive 'Y:' -RemoteHost 127.0.0.1 -Label posix -NoRemoteUser -ExpectFile POSIX-SERVER-MARKER -ExtraArgs '-odirectport=7022'
+          try {
+            ./.github/scripts/mount-test.ps1 -Mode direct -Drive 'Y:' -RemoteHost 127.0.0.1 -Label posix -NoRemoteUser -ExpectFile POSIX-SERVER-MARKER -ExtraArgs '-odirectport=7022'
+          } catch {
+            Write-Host "== socat log"; Get-Content "$env:RUNNER_TEMP\socat.log" -ErrorAction SilentlyContinue
+            throw
+          }
 
       - name: Mount test (net use, via WinFsp launcher)
         # TEMPORARY: known failures against the Windows OpenSSH SFTP server; keep later checks running.
