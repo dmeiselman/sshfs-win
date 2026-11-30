@@ -52,14 +52,32 @@ if (-not (Wait-Drive 45)) {
 }
 Write-Host "mounted"
 
+function Read-Shared([string]$Path) {
+    # the log is still open for writing by sshfs
+    $fs = [IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
+    try { (New-Object IO.StreamReader $fs).ReadToEnd() -split "`r?`n" } finally { $fs.Dispose() }
+}
+
+function LogSlice([scriptblock]$Op, [string]$Label) {
+    Start-Sleep -Milliseconds 500
+    $n0 = if (Test-Path $stderrLog) { @(Read-Shared $stderrLog).Count } else { 0 }
+    try { & $Op; Write-Host "$Label ok" } catch { Write-Host "$Label : $($_.Exception.Message)" }
+    Start-Sleep -Milliseconds 1500
+    if (Test-Path $stderrLog) {
+        Write-Host "---- debug log during $Label"
+        @(Read-Shared $stderrLog) | Select-Object -Skip $n0 -First 120 | Write-Host
+        Write-Host "---- end"
+    }
+}
+
 if ($env:SSHFS_TEST_DIAG) {
     Write-Host "== diagnostics: drive root"
     Get-Item "$Drive\" | Format-List FullName, Attributes, Mode | Out-String | Write-Host
     icacls "$Drive\" 2>&1 | Write-Host
     $d = "$Drive\diag-$(Get-Random)"
-    try { [IO.Directory]::CreateDirectory($d) | Out-Null; Write-Host "CreateDirectory ok" } catch { Write-Host "CreateDirectory: $($_.Exception.Message)" }
+    LogSlice { [IO.Directory]::CreateDirectory($d) | Out-Null } 'CreateDirectory'
     if (Test-Path $d) { Write-Host "== new dir"; icacls $d 2>&1 | Write-Host }
-    try { [IO.File]::WriteAllText("$d\f.txt", 'x'); Write-Host "WriteAllText ok" } catch { Write-Host "WriteAllText: $($_.Exception.Message)" }
+    LogSlice { [IO.File]::WriteAllText("$d\f.txt", 'x') } 'WriteAllText'
     if (Test-Path "$d\f.txt") { Write-Host "== new file"; icacls "$d\f.txt" 2>&1 | Write-Host }
     Write-Host "== whoami"; whoami /user 2>&1 | Write-Host
 }
