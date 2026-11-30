@@ -212,7 +212,10 @@ jobs:
           $pub = (Get-Content "$bogus.pub").Split(' ')
           (Get-Content $kh | Where-Object { $_ -notmatch '^localhost ' }) + "localhost $($pub[0]) $($pub[1])" | Set-Content $kh
           $failed = $false
-          try { ./.github/scripts/mount-test.ps1 -Mode direct } catch { $failed = $true; Write-Host "mount refused as expected: $_" }
+          try { ./.github/scripts/mount-test.ps1 -Mode direct -Drive X: } catch {
+            if ("$_" -notmatch 'did not appear') { throw "unexpected failure (not a host key refusal): $_" }
+            $failed = $true; Write-Host "mount refused as expected: $_"
+          }
           Move-Item -Force "$kh.bak" $kh
           if (-not $failed) { throw "mount succeeded despite a changed host key" }
 
