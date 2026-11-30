@@ -227,11 +227,11 @@ FUSE for Cygwin installed.
 
 When using mapped network drives created in Windows Explorer or using "net use", you can't directly pass options to sshfs. You can, however, pass them via a registry patch. When you then map a network drive or use "net use", the options are automatically passed in the background. Registry patches for common issues below are provided and serve as an example.
 
-## Preventing timeouts
+## Keepalives and reconnecting
 
-A connection will timeout after some minutes when nothing is transferred. To prevent this, pass e.g. "-o ServerAliveInterval=30" as SSHFS_OPTIONS. A keep-alive request is sent every 30 seconds.
+SSHFS-Win sends SSH keepalives by default (`ServerAliveInterval=15,ServerAliveCountMax=3`), so a dead connection (e.g. after sleep or a network change) is detected within about 45 seconds instead of hanging. To use different values pass your own, e.g. `-o ServerAliveInterval=30` as SSHFS_OPTIONS, or for "Map network drive"/"net use" apply the provided `ServerAliveInterval.reg` registry patch; your values then replace the defaults.
 
-Map network drive or "net use": Use the provided "ServerAliveInterval.reg" registry patch.
+For key-based classes (`sshfs.k`, `sshfs.kr`) SSHFS-Win also passes `-o reconnect`, so the drive reconnects after the connection drops. It is not enabled for password-based classes, which cannot re-supply the password. To disable it set the DWORD registry value `Reconnect` to `0` under `HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\WinFsp\Services\CLASS`.
 
 ## Setting looser permissions for new files and directories
 
