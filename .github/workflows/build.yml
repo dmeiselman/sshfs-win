@@ -208,7 +208,7 @@ jobs:
           Copy-Item $kh "$kh.bak"
           # Replace the recorded localhost key(s) with an unrelated ed25519 key.
           $bogus = "$env:RUNNER_TEMP\bogus"
-          cmd /c "`"C:\Program Files\OpenSSH\ssh-keygen.exe`" -q -t ed25519 -N `"`" -f `"$bogus`""
+          cmd /c "`"$env:SSH_BIN\ssh-keygen.exe`" -q -t ed25519 -N `"`" -f `"$bogus`""
           $pub = (Get-Content "$bogus.pub").Split(' ')
           (Get-Content $kh | Where-Object { $_ -notmatch '^localhost ' }) + "localhost $($pub[0]) $($pub[1])" | Set-Content $kh
           $failed = $false
