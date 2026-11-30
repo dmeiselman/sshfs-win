@@ -160,7 +160,13 @@ jobs:
           add-to-path: false
           packages: openssh,socat
 
-      - name: Start POSIX SFTP server
+      - name: Mount test (POSIX SFTP server)
+        continue-on-error: true   # TEMPORARY, see above
+        env:
+          SSHFS_TEST_DIAG: '1'
+          SSHFS_TEST_DEBUG: '1'
+        # socat is started in this same step: the runner kills processes left over
+        # from earlier steps.
         run: |
           New-Item -ItemType Directory -Force C:\sftproot | Out-Null
           Set-Content C:\sftproot\POSIX-SERVER-MARKER 'x'
@@ -172,13 +178,7 @@ jobs:
             -ArgumentList "TCP-LISTEN:7022,bind=127.0.0.1,reuseaddr,fork `"EXEC:$server -d /cygdrive/c/sftproot`""
           Start-Sleep 2
           if (-not (Get-NetTCPConnection -LocalPort 7022 -State Listen -ErrorAction SilentlyContinue)) { Get-Content "$env:RUNNER_TEMP\socat.log"; throw "socat not listening" }
-
-      - name: Mount test (POSIX SFTP server)
-        continue-on-error: true   # TEMPORARY, see above
-        env:
-          SSHFS_TEST_DIAG: '1'
-          SSHFS_TEST_DEBUG: '1'
-        run: ./.github/scripts/mount-test.ps1 -Mode direct -Drive 'Y:' -RemoteHost 127.0.0.1 -Label posix -NoRemoteUser -ExpectFile POSIX-SERVER-MARKER -ExtraArgs '-odirectport=7022'
+          ./.github/scripts/mount-test.ps1 -Mode direct -Drive 'Y:' -RemoteHost 127.0.0.1 -Label posix -NoRemoteUser -ExpectFile POSIX-SERVER-MARKER -ExtraArgs '-odirectport=7022'
 
       - name: Mount test (net use, via WinFsp launcher)
         # TEMPORARY: known failures against the Windows OpenSSH SFTP server; keep later checks running.
