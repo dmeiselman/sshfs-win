@@ -515,7 +515,9 @@ jobs:
   release:
     # Push a tag like v2026.1-rc1 (with docs/release-notes/<tag>.md) to build and create a *draft* release for review.
     # Only release builds that passed the mount tests.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Or push a branch publish/<tag> (e.g. publish/v2026.1-rc1): the release is created from
+    # that commit and GitHub creates the tag when the draft is published.
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/publish/v')
     needs: [build, mount-test, upgrade-test]
     runs-on: ubuntu-latest
     permissions:
@@ -532,12 +534,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="docs/release-notes/$GITHUB_REF_NAME.md"
+          TAG="${GITHUB_REF_NAME#publish/}"
+          notes="docs/release-notes/$TAG.md"
           [ -f "$notes" ] || { echo "missing $notes"; exit 1; }
           { cat "$notes"; printf '\n---\nBuilt from %s. Unsigned.\n' "$GITHUB_SHA"; } > "$RUNNER_TEMP/notes.md"
           cd dist
           sha256sum *.msi > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" *.msi SHA256SUMS.txt \
+          gh release create "$TAG" *.msi SHA256SUMS.txt --target "$GITHUB_SHA" \
             --repo "$GITHUB_REPOSITORY" --draft --prerelease \
-            --title "SSHFS-Win $GITHUB_REF_NAME (unofficial build)" \
+            --title "SSHFS-Win $TAG (unofficial build)" \
             --notes-file "$RUNNER_TEMP/notes.md"
