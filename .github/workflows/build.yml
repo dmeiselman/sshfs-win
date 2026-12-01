@@ -326,23 +326,40 @@ jobs:
           Get-Process sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
           $null = $errTask.Wait(5000)
           if ($errTask.IsCompleted) { $errTask.Result -split "`n" | Select-String -Pattern 'auth|denied|password|Permission' | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" } }
-          try {
-          ./.github/scripts/mount-test.ps1 -Mode netuse -Class sshfs -User sshpwtest -Password $pw -Drive 'U:' -Label pw -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
-          } catch {
-            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
-              Where-Object { $_.ProviderName -like 'WinFsp*' } | Select-Object -First 15 |
-              ForEach-Object { Write-Host "event: $($_.TimeCreated.ToString('HH:mm:ss')) $($_.ProviderName): $($_.Message)" }
-            throw
+          $loginWorks = $ans.IsCompleted -and $ans.Result -eq 'OK'
+          if ($loginWorks) {
+            try {
+              ./.github/scripts/mount-test.ps1 -Mode netuse -Class sshfs -User sshpwtest -Password $pw -Drive 'U:' -Label pw -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
+            } catch {
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
+                Where-Object { $_.ProviderName -like 'WinFsp*' } | Select-Object -First 15 |
+                ForEach-Object { Write-Host "event: $($_.TimeCreated.ToString('HH:mm:ss')) $($_.ProviderName): $($_.Message)" }
+              throw
+            }
+            # Mounts run as the mapping user, whose ssh keys would otherwise be tried first: give
+            # sshpwtest the runner's key and prove it works, so a wrong password that "mounts"
+            # would show the key was used instead of the password.
+            $akDir = 'C:\Users\sshpwtest\.ssh'   # the profile exists after the login above
+            New-Item -ItemType Directory -Force $akDir | Out-Null
+            Get-Content "$env:USERPROFILE\.ssh\id_rsa.pub" | Set-Content "$akDir\authorized_keys"
+            & "$env:SSH_BIN\ssh.exe" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL sshpwtest@localhost exit 2>&1 | Write-Host
+            if ($LASTEXITCODE -ne 0) { throw 'key login for sshpwtest does not work; the wrong-password check would prove nothing' }
+            Write-Host 'key login for sshpwtest works'
+          } else {
+            # This runner's sshd refuses password logins for the test account even without the
+            # launcher (the official release gets the same KO), so a password mount cannot be
+            # tested here; the Win11 VM covers it. What CI can still prove: the launcher's
+            # password handshake completes (net use answers) instead of hanging.
+            Write-Host "::warning::password login unavailable on this runner (direct login: KO); checking the launcher handshake only"
+            $out = Join-Path $env:RUNNER_TEMP 'netuse-pw.out'
+            $t = [Diagnostics.Stopwatch]::StartNew()
+            $nu = Start-Process net -ArgumentList @('use', 'U:', '\\sshfs\sshpwtest@localhost', $pw, '/user:sshpwtest') `
+              -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+            if (-not $nu.WaitForExit(90000)) { $nu | Stop-Process -Force; throw 'net use did not return within 90 s (launcher password handshake hung)' }
+            Get-Content $out, "$out.err" -ErrorAction SilentlyContinue | Write-Host
+            Write-Host "handshake answered: exit $($nu.ExitCode) after $([int]$t.Elapsed.TotalSeconds) s"
+            if ($nu.ExitCode -eq 0) { net use U: /delete /y | Out-Null }
           }
-          # Mounts run as the mapping user, whose ssh keys would otherwise be tried first: give
-          # sshpwtest the runner's key and prove it works, so a wrong password that "mounts"
-          # would show the key was used instead of the password.
-          $akDir = 'C:\Users\sshpwtest\.ssh'   # the profile exists after the login above
-          New-Item -ItemType Directory -Force $akDir | Out-Null
-          Get-Content "$env:USERPROFILE\.ssh\id_rsa.pub" | Set-Content "$akDir\authorized_keys"
-          & "$env:SSH_BIN\ssh.exe" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL sshpwtest@localhost exit 2>&1 | Write-Host
-          if ($LASTEXITCODE -ne 0) { throw 'key login for sshpwtest does not work; the wrong-password check would prove nothing' }
-          Write-Host 'key login for sshpwtest works'
           # A wrong password must be refused ("KO"), promptly: not hang, not mount, not fall back to a key.
           $out = Join-Path $env:RUNNER_TEMP 'netuse-badpw.out'
           $t = [Diagnostics.Stopwatch]::StartNew()
