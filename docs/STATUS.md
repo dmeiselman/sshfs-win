@@ -69,14 +69,25 @@ Merged and deleted: `security/runas-user` (main d49ff5e), `fix/idmap-user-chown`
 ## Verified results (main, sshfs 3.7.7, real Linux server)
 - 12/12 checks for `daniel` elevated, `daniel` non-elevated and `sshtest`, both direct and via `net use`;
   password class 12/12 as SYSTEM and with RunAs.
-- The official **v3.5.20357** (Dec 2020) release fails elevated creates and #53/#472 against the same server. (Earlier
-  notes called this "the 2021 release"; it wasn't. A re-test of v3.7.21011 is pending. CI's baseline is v3.7.21011.)
+- The last official release, **v3.7.21011** (bundles sshfs 3.7.1), as elevated `daniel` against the same server:
+  6 of 12 core checks fail with "access denied" (mkdir, write+read, append, overwrite-via-move, 500-file listing,
+  unicode name), plus `git init` (#53) and second mkdir (#472); identical for direct and `net use` (as SYSTEM).
+  v3.5.20357 (the earlier VM baseline, once mislabelled "2021") fails the same way.
+- #106 on real Windows: SSHFS-Win Manager-style `sshfs.exe -oidmap=user …` as elevated `daniel`: main 6cb8294 creates
+  files and directories (owned by the server user); pre-#106 main d302b25 gets "access denied".
+- ed25519-only key (`id_rsa` moved aside): 12/12 direct and `net use`.
+- Upgrade v3.7.21011 -> RC1 with a drive mapped: exit 0, one installed product, new launcher config; the mapped
+  drive keeps running the old code until re-mapped; in-use old files are deleted at the next reboot.
+- **Password classes hang with the RunAs starter on main 6cb8294** (fix on `fix/password-class`; see Open work).
 - 150 s network outage: with keepalive, I/O blocks and then recovers about 2 s after the network returns.
   Without it, the mount dies permanently.
 - Windows' own sftp-server can't rename or delete files with open handles; those checks are known failures
   only against that server.
 
 ## Open work (roughly in order)
+0. `fix/password-class` (cc46d63): the starter passes the launcher's stdin/stdout pipes through (the password
+   protocol: password on stdin, "OK"/"KO" on stdout). CI password-class test added; control `test/password-baseline`
+   must fail. Then VM verification, merge, rebase the RC branch.
 1. RC1: CI on `release/2026.1-rc1`; VM: remaining suite on main, v3.7.21011 baseline, upgrade (also with a mapped
    drive). Then merge into `main` and push tag `v2026.1-rc1` (Daniel's go-ahead) -> CI drafts a prerelease.
 2. Release decisions: code signing (builds are unsigned); x86 build (CI builds x64 only).
@@ -113,3 +124,7 @@ out of upstream PRs. The README carries an unofficial-fork notice; release notes
 - **Test helpers must not abort on diagnostics**: an informational owner lookup threw "Access denied" for a
   standard user and killed the test. Make diagnostics best effort; only explicit checks may fail.
 - **Check what a baseline actually is**: the VM "2021 baseline" was v3.5.20357.
+- **Test every launcher class**: the starter was validated only with key classes; the password class (stdin/stdout
+  protocol) hung and only the VM's full suite caught it. CI now covers it.
+- **TrueNAS test server**: user keys live in `~/.ssh/authorized_keys` inside the home dataset, so a snapshot rollback
+  silently reverts them ("Permission denied (publickey)" is then not the build's fault).
