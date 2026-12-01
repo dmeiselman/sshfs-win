@@ -69,10 +69,13 @@ if (-not (Wait-Drive 45)) {
 }
 Write-Host "mounted"
 # Which account serves the mount? (net use goes through the WinFsp launcher.)
-$owners = @(Get-CimInstance Win32_Process -Filter "Name='sshfs.exe'" | ForEach-Object {
-    $o = Invoke-CimMethod -InputObject $_ -MethodName GetOwner
-    if ($o.User) { "$($o.Domain)\$($o.User)" } else { 'unknown' } } | Sort-Object -Unique)
-Write-Host "sshfs.exe runs as: $($owners -join ', ')"
+# Best effort: standard users get "Access denied" querying other users' or session-0
+# processes, which must not abort the test. Only the explicit check below may fail it.
+$owners = @(Get-CimInstance Win32_Process -Filter "Name='sshfs.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
+    $o = $null
+    try { $o = Invoke-CimMethod -InputObject $_ -MethodName GetOwner -ErrorAction Stop } catch { }
+    if ($o -and $o.User) { "$($o.Domain)\$($o.User)" } else { 'unknown' } } | Sort-Object -Unique)
+Write-Host "sshfs.exe runs as: $(if ($owners.Count) { $owners -join ', ' } else { 'not visible to this user' })"
 if ($env:SSHFS_TEST_EXPECT_USER_OWNER -and $Mode -eq 'netuse') {
     # RunAs=".": every sshfs.exe serving the mount must belong to the user who mounted it.
     $bad = @($owners | Where-Object { ($_ -split '\\')[-1] -ne $env:USERNAME })
