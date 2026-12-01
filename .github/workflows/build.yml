@@ -206,6 +206,56 @@ jobs:
             throw
           }
 
+      - name: RunAs probe (which programs survive RunAs=".")
+        if: always() && matrix.variant == 'build'
+        run: |
+          $base = 'HKLM:\SOFTWARE\WOW6432Node\WinFsp\Services'
+          $sw = 'C:\Program Files\SSHFS-Win\bin\sshfs-win.exe'
+          $probes = @(
+            @{ Name='probe-cyg-system'; Exe='C:\cygwin\bin\bash.exe'; Cmd='-c "id > /cygdrive/c/probe-cyg-system.txt 2>&1"'; RunAs=$null }
+          )
+          foreach ($p in $probes) {
+            $k = "$base\$($p.Name)"
+            New-Item $k -Force | Out-Null
+            Set-ItemProperty $k Executable $p.Exe
+            Set-ItemProperty $k CommandLine $p.Cmd
+            Set-ItemProperty $k Security 'D:P(A;;RPWPLC;;;WD)'
+            Set-ItemProperty $k Stderr "C:\$($p.Name).log"
+            New-ItemProperty $k JobControl -Value 1 -PropertyType DWord -Force | Out-Null
+            if ($p.RunAs) { Set-ItemProperty $k RunAs $p.RunAs }
+          }
+          $lc = 'C:\Program Files (x86)\WinFsp\bin\launchctl-x64.exe'
+          foreach ($p in $probes) {
+            Write-Host "== $($p.Name): launchctl start"
+            & $lc start $p.Name i1 2>&1 | Write-Host
+            Start-Sleep 3
+            $log = "C:\$($p.Name).log"
+            if (Test-Path $log) { Write-Host "-- stderr ($((Get-Item $log).Length) bytes):"; Get-Content $log | Select-Object -First 5 | Write-Host }
+            else { Write-Host "-- no stderr file" }
+            $out = "C:\$($p.Name).txt"
+            if (Test-Path $out) { Write-Host "-- output file:"; Get-Content $out | Write-Host } else { Write-Host "-- no output file" }
+          }
+          # Real sshfs-win under RunAs=".", with and without the %U (DOMAIN\user) argument.
+          $sk = Get-ItemProperty "$base\sshfs.k"
+          foreach ($v in @(@{ Name='probe-svc-noU'; Cmd='svc %1 %2'; Drive='R:' }, @{ Name='probe-svc-withU'; Cmd='svc %1 %2 %U'; Drive='Q:' }, @{ Name='probe-svc-withU-again'; Cmd='svc %1 %2 %U'; Drive='S:' })) {
+            $k = "$base\$($v.Name)"
+            New-Item $k -Force | Out-Null
+            Set-ItemProperty $k Executable $sk.Executable
+            Set-ItemProperty $k CommandLine $v.Cmd
+            Set-ItemProperty $k Security 'D:P(A;;RPWPLC;;;WD)'
+            New-ItemProperty $k JobControl -Value 1 -PropertyType DWord -Force | Out-Null
+            Set-ItemProperty $k RunAs '.'
+            Write-Host "== $($v.Name): $($v.Cmd)"
+            & $lc start $v.Name "$env:USERNAME@localhost" "\$($v.Name)\$env:USERNAME@localhost" $v.Drive 2>&1 | Write-Host
+            $ok = $false; for ($i = 0; $i -lt 20 -and -not $ok; $i++) { Start-Sleep 1; $ok = Test-Path "$($v.Drive)\" }
+            $procs = Get-CimInstance Win32_Process -Filter "Name='sshfs-win.exe' or Name='sshfs.exe' or Name='ssh.exe'" |
+              ForEach-Object { "$($_.Name)/$($_.ProcessId) user=$((Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User) cpu=$([math]::Round(($_.KernelModeTime + $_.UserModeTime)/1e7,1))s" }
+            Write-Host "-- drive $($v.Drive) appeared: $ok"; $procs | ForEach-Object { Write-Host "   $_" }
+            & $lc stop $v.Name "$env:USERNAME@localhost" 2>&1 | Out-Null
+            Get-Process sshfs-win, sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          exit 0
+
       - name: Capture launcher stderr (diagnostics)
         run: |
           foreach ($c in 'sshfs','sshfs.r','sshfs.k','sshfs.kr') {
@@ -247,58 +297,6 @@ jobs:
           }
           if (Test-Path $marker) { throw "injected command ran" }
           exit 0   # the rejected invocations above leave $LASTEXITCODE=1
-
-      - name: RunAs probe (which programs survive RunAs=".")
-        if: always() && matrix.variant == 'build'
-        run: |
-          $base = 'HKLM:\SOFTWARE\WOW6432Node\WinFsp\Services'
-          $sw = 'C:\Program Files\SSHFS-Win\bin\sshfs-win.exe'
-          $probes = @(
-            @{ Name='probe-cmd-user'; Exe='C:\Windows\System32\cmd.exe'; Cmd='/c whoami 1>&2'; RunAs='.' },
-            @{ Name='probe-cyg-user'; Exe='C:\cygwin\bin\bash.exe'; Cmd='-c "id > /cygdrive/c/probe-cyg-user.txt 2>&1"'; RunAs='.' },
-            @{ Name='probe-cyg-system'; Exe='C:\cygwin\bin\bash.exe'; Cmd='-c "id > /cygdrive/c/probe-cyg-system.txt 2>&1"'; RunAs=$null }
-          )
-          foreach ($p in $probes) {
-            $k = "$base\$($p.Name)"
-            New-Item $k -Force | Out-Null
-            Set-ItemProperty $k Executable $p.Exe
-            Set-ItemProperty $k CommandLine $p.Cmd
-            Set-ItemProperty $k Security 'D:P(A;;RPWPLC;;;WD)'
-            Set-ItemProperty $k Stderr "C:\$($p.Name).log"
-            New-ItemProperty $k JobControl -Value 1 -PropertyType DWord -Force | Out-Null
-            if ($p.RunAs) { Set-ItemProperty $k RunAs $p.RunAs }
-          }
-          $lc = 'C:\Program Files (x86)\WinFsp\bin\launchctl-x64.exe'
-          foreach ($p in $probes) {
-            Write-Host "== $($p.Name): launchctl start"
-            & $lc start $p.Name i1 2>&1 | Write-Host
-            Start-Sleep 3
-            $log = "C:\$($p.Name).log"
-            if (Test-Path $log) { Write-Host "-- stderr ($((Get-Item $log).Length) bytes):"; Get-Content $log | Select-Object -First 5 | Write-Host }
-            else { Write-Host "-- no stderr file" }
-            $out = "C:\$($p.Name).txt"
-            if (Test-Path $out) { Write-Host "-- output file:"; Get-Content $out | Write-Host } else { Write-Host "-- no output file" }
-          }
-          # Real sshfs-win under RunAs=".", with and without the %U (DOMAIN\user) argument.
-          $sk = Get-ItemProperty "$base\sshfs.k"
-          foreach ($v in @(@{ Name='probe-svc-withU'; Cmd='svc %1 %2 %U'; Drive='Q:' }, @{ Name='probe-svc-noU'; Cmd='svc %1 %2'; Drive='R:' })) {
-            $k = "$base\$($v.Name)"
-            New-Item $k -Force | Out-Null
-            Set-ItemProperty $k Executable $sk.Executable
-            Set-ItemProperty $k CommandLine $v.Cmd
-            Set-ItemProperty $k Security 'D:P(A;;RPWPLC;;;WD)'
-            New-ItemProperty $k JobControl -Value 1 -PropertyType DWord -Force | Out-Null
-            Set-ItemProperty $k RunAs '.'
-            Write-Host "== $($v.Name): $($v.Cmd)"
-            & $lc start $v.Name "$env:USERNAME@localhost" "\$($v.Name)\$env:USERNAME@localhost" $v.Drive 2>&1 | Write-Host
-            $ok = $false; for ($i = 0; $i -lt 20 -and -not $ok; $i++) { Start-Sleep 1; $ok = Test-Path "$($v.Drive)\" }
-            $procs = Get-CimInstance Win32_Process -Filter "Name='sshfs-win.exe' or Name='sshfs.exe' or Name='ssh.exe'" |
-              ForEach-Object { "$($_.Name)/$($_.ProcessId) user=$((Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User) cpu=$([math]::Round(($_.KernelModeTime + $_.UserModeTime)/1e7,1))s" }
-            Write-Host "-- drive $($v.Drive) appeared: $ok"; $procs | ForEach-Object { Write-Host "   $_" }
-            & $lc stop $v.Name "$env:USERNAME@localhost" 2>&1 | Out-Null
-            Get-Process sshfs-win, sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
-          }
-          exit 0
 
       - name: Launcher diagnostics
         if: always()
