@@ -71,7 +71,13 @@ jobs:
         run: |
           export PATH=/usr/local/bin:/usr/bin:/cygdrive/c/Windows/system32:/cygdrive/c/Windows:/cygdrive/c/Windows/System32/WindowsPowerShell/v1.0
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
-          make
+          if [ "$GITHUB_REPOSITORY" = winfsp/sshfs-win ]; then
+            make
+          else
+            # Builds outside the upstream repository must not look official.
+            make 'MyCompanyName="'"${GITHUB_REPOSITORY_OWNER}"' (unofficial build)"' \
+                 'MyProductVersion="2026.1 Beta1 (unofficial build)"'
+          fi
 
       # patch(1) applies hunks by context and can silently land in the wrong function
       # after upstream code moves (it did: 40-chown landed in sshfs_chmod on 3.7.7).
@@ -152,6 +158,16 @@ jobs:
             $log = "$env:RUNNER_TEMP\$($m.BaseName).log"
             $p = Start-Process msiexec -Wait -PassThru -ArgumentList @('/i', "`"$($m.FullName)`"", '/qn', '/norestart', '/l*v', "`"$log`"")
             if ($p.ExitCode -ne 0) { Get-Content $log -Tail 50; exit $p.ExitCode }
+          }
+
+      - name: Fork builds are labelled unofficial
+        if: matrix.variant == 'build' && github.repository != 'winfsp/sshfs-win'
+        run: |
+          $p = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+            Where-Object { $_.DisplayName -like 'SSHFS-Win*' }
+          $p | ForEach-Object { Write-Host "installed: $($_.DisplayName) | publisher: $($_.Publisher)" }
+          if (-not $p -or $p.DisplayName -notmatch 'unofficial' -or $p.Publisher -notmatch 'unofficial' -or $p.Publisher -match 'Navimatics') {
+            throw 'fork build is not labelled as unofficial'
           }
 
       - name: Set up local SSH server

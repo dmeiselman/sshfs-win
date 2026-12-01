@@ -5,6 +5,16 @@
     SSHFS-Win &middot; SSHFS for Windows
 </h1>
 
+> [!IMPORTANT]
+> **This is an unofficial fork** of [SSHFS-Win](https://github.com/winfsp/sshfs-win), maintained by
+> [@dmeiselman](https://github.com/dmeiselman). It is **not affiliated with or endorsed by** the SSHFS-Win
+> maintainer or Navimatics LLC. It carries bug fixes and modernization (sshfs 3.7.7, current OpenSSH,
+> host-key verification, keepalives, input validation, a fix for "access denied" on create) that are intended
+> to be offered upstream as pull requests. Builds from this fork are unsigned and are labelled
+> "unofficial build" in the installer. For official releases use the upstream project. Report problems with
+> this fork's builds [here](https://github.com/dmeiselman/sshfs-win/issues), not upstream.
+
+
 <p align="center">
     <b>Download</b><br>
     <a href="https://github.com/billziss-gh/sshfs-win/releases/latest">
