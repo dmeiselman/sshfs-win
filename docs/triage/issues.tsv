@@ -5,7 +5,7 @@ number	state	created	closed	thumbs_up	comments	themes	fork_status	title
 477	closed	2026-08-05	2026-08-05	0	1			How to add a path
 476	open	2026-07-18		0	0			\\\\sshfs\\per@192.168.90.226!9082 won't work
 473	closed	2026-07-02	2026-07-23	0	1			connected network drive with red X
-472	open	2026-03-09		0	1	permissions	investigating	mkdir on existing directory fails with wrong error (access denied)
+472	open	2026-03-09		0	1	permissions	fixed	mkdir on existing directory fails with wrong error (access denied)
 471	open	2026-02-06		0	0	auth		SSHFS-Win fails to read private key when file is CRLF encoded
 470	open	2026-01-09		0	0	stability	mitigated	Question: Automatically reconnect mounted drive after Win11 power saving mode?
 469	open	2026-01-02		0	0	names-links		Represent original inode numbers (or make it possible to detect recursive symbolic links)
@@ -36,7 +36,7 @@ number	state	created	closed	thumbs_up	comments	themes	fork_status	title
 440	open	2024-08-07		0	1	permissions,mapping	investigated	Permission denied when creating files through `net use \\\\sshfs`  but not through `sshfs-win svc`
 438	open	2024-07-26		0	1			Multiple fold/text document show up after New folder/Text Document on Window client
 437	open	2024-07-11		0	1	permissions,mapping		Cannot access filesystem using mapping, can access using SSHFS win-manager
-436	open	2024-07-09		0	2	permissions,install-build	partial	New Release request using sshfs-3.7.3 - Addresses "Permission denied" for cloning Git Repos
+436	open	2024-07-09		0	2	permissions,install-build	fixed	New Release request using sshfs-3.7.3 - Addresses "Permission denied" for cloning Git Repos
 435	closed	2024-07-01	2024-07-02	0	2	ssh-config		Feature request: Importing/Loading an existing sshfs-win-manager configuration
 434	open	2024-06-22		4	4	mapping,auth		Unable to map network drive with custom named private key
 433	open	2024-06-19		0	1			Network Drive not connecting after reboot of client machine
@@ -393,7 +393,7 @@ number	state	created	closed	thumbs_up	comments	themes	fork_status	title
 56	closed	2018-08-22	2019-04-17	0	6			Feature request: mount root path by default
 55	closed	2018-08-22	2020-11-24	3	6	auth		How use id_rsa private key
 54	closed	2018-08-14	2019-07-11	1	36	stability,performance		Extremely poor performance with latest stable, I/O error, random crashes on folder creation
-53	open	2018-08-14		7	16	permissions	investigating	git init failed with Permission denied
+53	open	2018-08-14		7	16	permissions	fixed	git init failed with Permission denied
 52	open	2018-08-13		0	5	install-build		Build SSHFS in Visual Studio
 51	open	2018-08-08		0	1			SSHFS -o reconnet not working
 50	open	2018-08-07		0	6	stability		Simultaneous upload and download hang

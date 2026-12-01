@@ -30,26 +30,26 @@ The evidence for each entry is in `fork-status.tsv`.
 
 | Issue | Status | Branch | Title |
 |---|---|---|---|
-| [#249](https://github.com/winfsp/sshfs-win/issues/249) | fixed | security/host-key-verification | sshfs-win not checking SSH host keys |
-| [#297](https://github.com/winfsp/sshfs-win/issues/297) | fixed | deps/sshfs-3.7.7 | Update SSHFS to latest upstream version (3.7.2) |
-| [#425](https://github.com/winfsp/sshfs-win/issues/425) | fixed | deps/sshfs-3.7.7 | sshfs version is too old. Please update to at least version 3.5.2 |
-| [#101](https://github.com/winfsp/sshfs-win/issues/101) | likely-fixed | fix/create-chown | You do not have permission to access... error when trying to browse SS |
-| [#186](https://github.com/winfsp/sshfs-win/issues/186) | likely-fixed | fix/create-chown | Random "Access denied" message creating files or directories when run  |
-| [#244](https://github.com/winfsp/sshfs-win/issues/244) | likely-fixed | fix/create-chown | Connect to win10: Can read/write, but cannot rename/delete (however, C |
-| [#322](https://github.com/winfsp/sshfs-win/issues/322) | likely-fixed | fix/create-chown | When running with administrative privileges, creating a file with some |
-| [#353](https://github.com/winfsp/sshfs-win/issues/353) | likely-fixed | fix/create-chown | Consistent  permission denied issue |
-| [#381](https://github.com/winfsp/sshfs-win/issues/381) | likely-fixed | fix/create-chown | Copy file hierarchy to mounted volume fails to create directory, but i |
-| [#455](https://github.com/winfsp/sshfs-win/issues/455) | likely-fixed | ci/github-actions | Unable to connect to FreeBSD servers specifically |
-| [#296](https://github.com/winfsp/sshfs-win/issues/296) | possibly-fixed | ci/github-actions | Can't connect to a SSH server using secure cipher settings |
-| [#214](https://github.com/winfsp/sshfs-win/issues/214) | mitigated | reliability/keepalive-defaults | sshfs-win stops working, randomly, requires restart of winFSB service  |
-| [#468](https://github.com/winfsp/sshfs-win/issues/468) | mitigated | reliability/keepalive-defaults | Drive randomly unmounting and losing connection |
-| [#470](https://github.com/winfsp/sshfs-win/issues/470) | mitigated | reliability/keepalive-defaults | Question: Automatically reconnect mounted drive after Win11 power savi |
-| [#68](https://github.com/winfsp/sshfs-win/issues/68) | partial | fix/create-chown | Different permissions when creating directories compared to SSH shell  |
-| [#436](https://github.com/winfsp/sshfs-win/issues/436) | partial | deps/sshfs-3.7.7 | New Release request using sshfs-3.7.3 - Addresses "Permission denied"  |
-| [#360](https://github.com/winfsp/sshfs-win/issues/360) | partial | ci/github-actions | no way to uninstall sshfs-win prior install new release |
-| [#484](https://github.com/winfsp/sshfs-win/issues/484) | by-design | reliability/keepalive-defaults | -o reconnect hangs with password_stdout: closed stdout is reused as PT |
-| [#53](https://github.com/winfsp/sshfs-win/issues/53) | investigating | - | git init failed with Permission denied |
-| [#472](https://github.com/winfsp/sshfs-win/issues/472) | investigating | - | mkdir on existing directory fails with wrong error (access denied) |
+| [#53](https://github.com/winfsp/sshfs-win/issues/53) | fixed | main | git init failed with Permission denied |
+| [#249](https://github.com/winfsp/sshfs-win/issues/249) | fixed | main | sshfs-win not checking SSH host keys |
+| [#297](https://github.com/winfsp/sshfs-win/issues/297) | fixed | main | Update SSHFS to latest upstream version (3.7.2) |
+| [#425](https://github.com/winfsp/sshfs-win/issues/425) | fixed | main | sshfs version is too old. Please update to at least version 3.5.2 |
+| [#436](https://github.com/winfsp/sshfs-win/issues/436) | fixed | main | New Release request using sshfs-3.7.3 - Addresses "Permission denied"  |
+| [#472](https://github.com/winfsp/sshfs-win/issues/472) | fixed | main | mkdir on existing directory fails with wrong error (access denied) |
+| [#101](https://github.com/winfsp/sshfs-win/issues/101) | likely-fixed | main | You do not have permission to access... error when trying to browse SS |
+| [#186](https://github.com/winfsp/sshfs-win/issues/186) | likely-fixed | main | Random "Access denied" message creating files or directories when run  |
+| [#244](https://github.com/winfsp/sshfs-win/issues/244) | likely-fixed | main | Connect to win10: Can read/write, but cannot rename/delete (however, C |
+| [#322](https://github.com/winfsp/sshfs-win/issues/322) | likely-fixed | main | When running with administrative privileges, creating a file with some |
+| [#353](https://github.com/winfsp/sshfs-win/issues/353) | likely-fixed | main | Consistent  permission denied issue |
+| [#381](https://github.com/winfsp/sshfs-win/issues/381) | likely-fixed | main | Copy file hierarchy to mounted volume fails to create directory, but i |
+| [#455](https://github.com/winfsp/sshfs-win/issues/455) | likely-fixed | main | Unable to connect to FreeBSD servers specifically |
+| [#296](https://github.com/winfsp/sshfs-win/issues/296) | possibly-fixed | main | Can't connect to a SSH server using secure cipher settings |
+| [#214](https://github.com/winfsp/sshfs-win/issues/214) | mitigated | main | sshfs-win stops working, randomly, requires restart of winFSB service  |
+| [#468](https://github.com/winfsp/sshfs-win/issues/468) | mitigated | main | Drive randomly unmounting and losing connection |
+| [#470](https://github.com/winfsp/sshfs-win/issues/470) | mitigated | main | Question: Automatically reconnect mounted drive after Win11 power savi |
+| [#68](https://github.com/winfsp/sshfs-win/issues/68) | partial | main | Different permissions when creating directories compared to SSH shell  |
+| [#360](https://github.com/winfsp/sshfs-win/issues/360) | partial | main | no way to uninstall sshfs-win prior install new release |
+| [#484](https://github.com/winfsp/sshfs-win/issues/484) | by-design | main | -o reconnect hangs with password_stdout: closed stdout is reused as PT |
 | [#155](https://github.com/winfsp/sshfs-win/issues/155) | investigated | - | System error 67 when attempting to mount |
 | [#384](https://github.com/winfsp/sshfs-win/issues/384) | investigated | - | System error 67 has occurred |
 | [#440](https://github.com/winfsp/sshfs-win/issues/440) | investigated | - | Permission denied when creating files through `net use \\\\sshfs`  but |
@@ -61,8 +61,12 @@ The evidence for each entry is in `fork-status.tsv`.
 | [#291](https://github.com/winfsp/sshfs-win/issues/291) | not-fixed | - | Legacy KexAlgorithims |
 | [#347](https://github.com/winfsp/sshfs-win/issues/347) | open | - | Looking for co-maintainer |
 
-Two corrections are recorded deliberately. #53 and #472 were briefly marked fixed. That result came from a
-build where a patch had landed in the wrong function (`sshfs_chmod`). CI now checks where patches land.
+Corrections, recorded deliberately:
+- #53 and #472 were marked fixed, then retracted, then confirmed fixed. The first "fixed" came from a sshfs 3.7.7
+  build in which a patch had landed in the wrong function (`sshfs_chmod`). The retraction came from builds that
+  had silently reverted to sshfs 3.7.1 (a submodule accident).
+- The final confirmation is from a correct 3.7.7 build (main `d302b25`). CI now verifies both patch placement and
+  the bundled sshfs version.
 
 ## Upstream at a glance
 
@@ -129,8 +133,8 @@ build where a patch had landed in the wrong function (`sshfs_chmod`). CI now che
    create, and sshfs forwarded that meaningless local uid to the server. A normal user's server refuses it
    ("denied", but the file exists). A root server accepts it (files owned by uid 544, #68).
    Not covered yet: the same symptom with `-o idmap=user` (#106).
-2. **Second mkdir gives "access denied"** (#53, #472). SFTPv3 has no "already exists" status. Still failing on
-   sshfs 3.7.7 despite upstream's workaround; under investigation.
+2. **Second mkdir gives "access denied"** (#53, #472). SFTPv3 has no "already exists" status, so the server's
+   generic FAILURE became EPERM/ACCESS_DENIED. Fixed by sshfs 3.7.7 (upstream `dfd4cba` maps it to EEXIST).
 3. **No host key verification** (#249): `StrictHostKeyChecking=no` + `/dev/null` known_hosts. Fixed on
    security/host-key-verification.
 4. **Launcher mounts run as SYSTEM** (verified on the Win11 VM). This makes UNC-path option injection
