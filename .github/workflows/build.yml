@@ -291,6 +291,64 @@ jobs:
           SSHFS_TEST_EXPECT_USER_OWNER: ${{ matrix.variant == 'build' && '1' || '' }}
         run: ./.github/scripts/mount-test.ps1 -Mode netuse -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
 
+      # Password classes (Credentials=1): the launcher writes the password to sshfs's stdin
+      # and waits for "OK"/"KO" on its stdout. A starter that does not pass those pipes
+      # through hangs net use forever (the harness times out after 90 s).
+      - name: Mount test, password class (\\sshfs, via net use)
+        # Also on the official release (as SYSTEM, no starter): it shows the test itself works.
+        if: ${{ !cancelled() }}
+        env:
+          SSHFS_TEST_EXPECT_USER_OWNER: ${{ matrix.variant == 'build' && '1' || '' }}
+        run: |
+          $pw = 'Pw-' + [guid]::NewGuid().ToString('N').Substring(0, 16) + '!a1'
+          New-LocalUser -Name sshpwtest -Password (ConvertTo-SecureString $pw -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+          Add-LocalGroupMember -Group Users -Member sshpwtest
+          # Diagnostic: can this account log in at all? sshfs-win directly (no launcher, no
+          # starter), password on stdin; sshfs answers OK/KO on stdout (patches/00-passwd).
+          $installDir = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\SSHFS-Win' -ErrorAction SilentlyContinue).InstallDir
+          if (-not $installDir) { $installDir = 'C:\Program Files\SSHFS-Win\' }
+          $psi = [Diagnostics.ProcessStartInfo]::new((Join-Path $installDir 'bin\sshfs-win.exe'),
+            "svc \sshfs\sshpwtest@localhost V: $env:USERNAME -odebug,sshfs_debug")
+          $psi.UseShellExecute = $false; $psi.RedirectStandardInput = $true
+          $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+          $d = [Diagnostics.Process]::Start($psi)
+          $errTask = $d.StandardError.ReadToEndAsync()
+          $d.StandardInput.Write("$pw`n"); $d.StandardInput.Close()
+          $ans = $d.StandardOutput.ReadLineAsync()
+          $null = $ans.Wait(30000)
+          Write-Host "direct login answer: '$(if ($ans.IsCompleted) { $ans.Result } else { '(none within 30 s)' })'"
+          $d | Stop-Process -Force -ErrorAction SilentlyContinue
+          Get-Process sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
+          $null = $errTask.Wait(5000)
+          if ($errTask.IsCompleted) { $errTask.Result -split "`n" | Select-String -Pattern 'auth|denied|password|Permission' | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" } }
+          try {
+          ./.github/scripts/mount-test.ps1 -Mode netuse -Class sshfs -User sshpwtest -Password $pw -Drive 'U:' -Label pw -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
+          } catch {
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
+              Where-Object { $_.ProviderName -like 'WinFsp*' } | Select-Object -First 15 |
+              ForEach-Object { Write-Host "event: $($_.TimeCreated.ToString('HH:mm:ss')) $($_.ProviderName): $($_.Message)" }
+            throw
+          }
+          # Mounts run as the mapping user, whose ssh keys would otherwise be tried first: give
+          # sshpwtest the runner's key and prove it works, so a wrong password that "mounts"
+          # would show the key was used instead of the password.
+          $akDir = 'C:\Users\sshpwtest\.ssh'   # the profile exists after the login above
+          New-Item -ItemType Directory -Force $akDir | Out-Null
+          Get-Content "$env:USERPROFILE\.ssh\id_rsa.pub" | Set-Content "$akDir\authorized_keys"
+          & "$env:SSH_BIN\ssh.exe" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL sshpwtest@localhost exit 2>&1 | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw 'key login for sshpwtest does not work; the wrong-password check would prove nothing' }
+          Write-Host 'key login for sshpwtest works'
+          # A wrong password must be refused ("KO"), promptly: not hang, not mount, not fall back to a key.
+          $out = Join-Path $env:RUNNER_TEMP 'netuse-badpw.out'
+          $t = [Diagnostics.Stopwatch]::StartNew()
+          $nu = Start-Process net -ArgumentList @('use', 'T:', '\\sshfs\sshpwtest@localhost', 'wrong-password', '/user:sshpwtest') `
+            -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+          if (-not $nu.WaitForExit(90000)) { $nu | Stop-Process -Force; throw 'net use with a wrong password hung' }
+          Get-Content $out, "$out.err" -ErrorAction SilentlyContinue | Write-Host
+          Write-Host "wrong password: exit $($nu.ExitCode) after $([int]$t.Elapsed.TotalSeconds) s"
+          if ($nu.ExitCode -eq 0) { net use T: /delete /y | Out-Null; throw 'a wrong password mounted (key used instead?)' }
+          exit 0
+
       - name: sshfs.k works with an ed25519-only key (#210)
         if: matrix.variant == 'build'
         run: |
