@@ -34,14 +34,16 @@ The evidence for each entry is in `fork-status.tsv`.
 | Issue | Status | Branch | Title |
 |---|---|---|---|
 | [#53](https://github.com/winfsp/sshfs-win/issues/53) | fixed | main | git init failed with Permission denied |
+| [#106](https://github.com/winfsp/sshfs-win/issues/106) | fixed | main | Access denied when writing to SSHFS mount on Windows 2012 |
 | [#210](https://github.com/winfsp/sshfs-win/issues/210) | fixed | main | Does not work with id_ed25519 keys by default |
 | [#249](https://github.com/winfsp/sshfs-win/issues/249) | fixed | main | sshfs-win not checking SSH host keys |
 | [#264](https://github.com/winfsp/sshfs-win/issues/264) | fixed | main | id_ed25519 support in addition to id_rsa ? |
 | [#297](https://github.com/winfsp/sshfs-win/issues/297) | fixed | main | Update SSHFS to latest upstream version (3.7.2) |
 | [#425](https://github.com/winfsp/sshfs-win/issues/425) | fixed | main | sshfs version is too old. Please update to at least version 3.5.2 |
 | [#436](https://github.com/winfsp/sshfs-win/issues/436) | fixed | main | New Release request using sshfs-3.7.3 - Addresses "Permission denied"  |
+| [#440](https://github.com/winfsp/sshfs-win/issues/440) | fixed | main | Permission denied when creating files through `net use \\\\sshfs`  but |
 | [#472](https://github.com/winfsp/sshfs-win/issues/472) | fixed | main | mkdir on existing directory fails with wrong error (access denied) |
-| [#106](https://github.com/winfsp/sshfs-win/issues/106) | fixed-pending | fix/idmap-user-chown | Access denied when writing to SSHFS mount on Windows 2012 |
+| [#360](https://github.com/winfsp/sshfs-win/issues/360) | fixed-pending | release/2026.1-rc1 | no way to uninstall sshfs-win prior install new release |
 | [#101](https://github.com/winfsp/sshfs-win/issues/101) | likely-fixed | main | You do not have permission to access... error when trying to browse SS |
 | [#186](https://github.com/winfsp/sshfs-win/issues/186) | likely-fixed | main | Random "Access denied" message creating files or directories when run  |
 | [#244](https://github.com/winfsp/sshfs-win/issues/244) | likely-fixed | main | Connect to win10: Can read/write, but cannot rename/delete (however, C |
@@ -54,8 +56,6 @@ The evidence for each entry is in `fork-status.tsv`.
 | [#468](https://github.com/winfsp/sshfs-win/issues/468) | mitigated | main | Drive randomly unmounting and losing connection |
 | [#470](https://github.com/winfsp/sshfs-win/issues/470) | mitigated | main | Question: Automatically reconnect mounted drive after Win11 power savi |
 | [#68](https://github.com/winfsp/sshfs-win/issues/68) | partial | main | Different permissions when creating directories compared to SSH shell  |
-| [#360](https://github.com/winfsp/sshfs-win/issues/360) | partial | main | no way to uninstall sshfs-win prior install new release |
-| [#440](https://github.com/winfsp/sshfs-win/issues/440) | in-progress | security/runas-user | Permission denied when creating files through `net use \\\\sshfs`  but |
 | [#78](https://github.com/winfsp/sshfs-win/issues/78) | planned | - | Include support for Pageant |
 | [#234](https://github.com/winfsp/sshfs-win/issues/234) | planned | - | Pagent ssh agent support. |
 | [#484](https://github.com/winfsp/sshfs-win/issues/484) | by-design | main | -o reconnect hangs with password_stdout: closed stdout is reused as PT |
@@ -137,19 +137,20 @@ Corrections, recorded deliberately:
    `BUILTIN\Administrators` the default owner for elevated processes. WinFsp then calls `chown` after the
    create, and sshfs forwarded that meaningless local uid to the server. A normal user's server refuses it
    ("denied", but the file exists). A root server accepts it (files owned by uid 544, #68).
-   Not covered yet: the same symptom with `-o idmap=user` (#106).
+   The same symptom with `-o idmap=user` (#106) is fixed too: chown to anything but the mapped user returns ENOSYS.
 2. **Second mkdir gives "access denied"** (#53, #472). SFTPv3 has no "already exists" status, so the server's
    generic FAILURE became EPERM/ACCESS_DENIED. Fixed by sshfs 3.7.7 (upstream `dfd4cba` maps it to EEXIST).
 3. **No host key verification** (#249): `StrictHostKeyChecking=no` + `/dev/null` known_hosts. Fixed on
    security/host-key-verification.
 4. **Launcher mounts run as SYSTEM** (verified on the Win11 VM). This makes UNC-path option injection
    (security/validate-host) a SYSTEM-level risk, and it explains why ssh config is ignored for `net use` (#440).
+   Fixed: launcher mounts run as the mapping user (`RunAs="."` with the `sshfs-win-svc.exe` console starter).
 5. **Hangs on a dead connection** (#214 and others): no keepalives. Mitigated on reliability/keepalive-defaults.
 6. **Error 67** (#155, #459, #467): reproduced as a remount race after `net use /delete`; see #155's entry.
 
 ## Test environments
 
 - **CI** (`.github/workflows/build.yml`): a GitHub Windows runner with Windows' own OpenSSH server, plus a
-  POSIX server (Cygwin sftp-server, connected via directport). Also runs the official 2021 release as a baseline.
+  POSIX server (Cygwin sftp-server, connected via directport). Also runs the official v3.7.21011 release as a baseline.
 - **Win11 VM** (Daniel's homelab): interactive tests with an admin account and a standard account,
   against a real Linux OpenSSH server (non-production TrueNAS VM).
