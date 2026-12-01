@@ -16,6 +16,7 @@
 #include <fcntl.h>
 #include <pwd.h>
 #include <stdint.h>
+#include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -124,6 +125,18 @@ static int valid_port(const char *port)
         value = value * 10 + (*p - '0');
     }
     return 1 <= value && value <= 65535;
+}
+
+/* true if any arg mentions the option name (case-insensitive), e.g. in "-o a=1,NAME=2" */
+static int args_have_opt(char *argv[], const char *name)
+{
+    size_t len = strlen(name);
+    const char *p;
+    for (; 0 != *argv; argv++)
+        for (p = *argv; *p; p++)
+            if (0 == strncasecmp(p, name, len))
+                return 1;
+    return 0;
 }
 
 static void opt_escape(const char *opt, char *escaped, size_t size)
@@ -261,6 +274,7 @@ static int do_svc(int argc, char *argv[])
     char idmap[64], authmeth[64 + 1024], volpfx[256], portopt[256], remote[256];
     char hostkey[64], knownhosts[64 + 1024];
     uint32_t hostkeymode;
+    char keepalive[128], reconnect[32];
     char escaped[1024];
     char *cls, *locuser, *locuser_nodom, *userhost, *port, *root, *path, *p;
 
@@ -412,12 +426,35 @@ static int do_svc(int argc, char *argv[])
     else
         knownhosts[0] = '\0';  /* ssh default for the process user */
 
+
+    /*
+     * Keepalives: detect dead connections (sleep/resume, network changes) instead
+     * of hanging. ssh uses the first value it sees for an option, so defaults are
+     * only added when the user did not pass their own (e.g. ServerAliveInterval.reg).
+     */
+    char **useropts = 4 <= argc ? argv + 4 : (char *[]){ 0 };
+    keepalive[0] = '\0';
+    if (!args_have_opt(useropts, "ServerAliveInterval"))
+        snprintf(keepalive, sizeof keepalive, "-oServerAliveInterval=15,ServerAliveCountMax=3");
+
+    /*
+     * Reconnect after a dropped connection. Only for key authentication: with
+     * password authentication (Credentials=1) there is no way to re-supply the
+     * password and reconnect can hang (issue #484). Registry DWORD Reconnect=0
+     * under the launcher class disables it.
+     */
+    reconnect[0] = '\0';
+    if (1 != reg_get(cls, "Credentials") && 0 != reg_get(cls, "Reconnect") &&
+        !args_have_opt(useropts, "reconnect"))
+        snprintf(reconnect, sizeof reconnect, "-oreconnect");
+
     char *sshfs_argv[256] =
     {
-        sshfs, SSHFS_ARGS, hostkey, knownhosts, idmap, authmeth, volpfx, portopt, remote, argv[2], 0,
+        sshfs, SSHFS_ARGS, hostkey, knownhosts, keepalive, reconnect,
+        idmap, authmeth, volpfx, portopt, remote, argv[2], 0,
     };
 
-    /* drop options that are not in use (empty portopt, knownhosts) */
+    /* drop options that are not in use (empty portopt, knownhosts, keepalive, reconnect) */
     remove_empty_args(sshfs_argv);
 
     if (4 <= argc)
