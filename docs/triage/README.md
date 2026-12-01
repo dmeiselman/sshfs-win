@@ -117,7 +117,7 @@ Corrections, recorded deliberately:
 | [#347](https://github.com/winfsp/sshfs-win/issues/347) | 9 | 1 | open | Looking for co-maintainer |
 | [#457](https://github.com/winfsp/sshfs-win/issues/457) | 8 | 4 | — | Workarounds for getting private key access to remote host file systems |
 | [#9](https://github.com/winfsp/sshfs-win/issues/9) | 7 | 32 | — | Symlinks do not work |
-| [#53](https://github.com/winfsp/sshfs-win/issues/53) | 7 | 16 | investigating | git init failed with Permission denied |
+| [#53](https://github.com/winfsp/sshfs-win/issues/53) | 7 | 16 | fixed | git init failed with Permission denied |
 | [#78](https://github.com/winfsp/sshfs-win/issues/78) | 6 | 6 | — | Include support for Pageant |
 | [#444](https://github.com/winfsp/sshfs-win/issues/444) | 6 | 2 | — | Potential Fixes for "Network Name cannot be found" with sshfs.k |
 | [#59](https://github.com/winfsp/sshfs-win/issues/59) | 5 | 40 | — | Intensive I/O causes resource unavailable |
