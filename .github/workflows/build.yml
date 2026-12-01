@@ -256,6 +256,12 @@ jobs:
           Get-WinEvent -LogName Application -MaxEvents 200 -ErrorAction SilentlyContinue |
             Where-Object { $_.ProviderName -like '*WinFsp*' } | Select-Object -First 15 |
             ForEach-Object { Write-Host "$($_.TimeCreated) [$($_.Id)] $($_.Message)" }
+          Write-Host "== process start failures (Application Popup / Application Error)"
+          Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 26 } -MaxEvents 10 -ErrorAction SilentlyContinue |
+            ForEach-Object { Write-Host "$($_.TimeCreated) [System $($_.Id)] $($_.Message)" }
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1005, 1026 } -MaxEvents 10 -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -match 'sshfs|cygwin|winfsp' } |
+            ForEach-Object { Write-Host "$($_.TimeCreated) [Application $($_.Id)] $($_.Message)" }
 
       - name: Upload logs
         if: always()
