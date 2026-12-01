@@ -82,7 +82,7 @@
                         <RegistryValue
                             Type="string"
                             Name="Executable"
-                            Value="[INSTALLDIR]bin\sshfs-win.exe"
+                            Value="[INSTALLDIR]bin\sshfs-win-svc.exe"
                             KeyPath="yes" />
                         <RegistryValue
                             Type="string"
@@ -96,6 +96,10 @@
                             Type="integer"
                             Name="JobControl"
                             Value="1" />
+                        <RegistryValue
+                            Type="string"
+                            Name="RunAs"
+                            Value="." />
                         <RegistryValue
                             Type="integer"
                             Name="Credentials"
@@ -112,7 +116,7 @@
                         <RegistryValue
                             Type="string"
                             Name="Executable"
-                            Value="[INSTALLDIR]bin\sshfs-win.exe"
+                            Value="[INSTALLDIR]bin\sshfs-win-svc.exe"
                             KeyPath="yes" />
                         <RegistryValue
                             Type="string"
@@ -126,6 +130,10 @@
                             Type="integer"
                             Name="JobControl"
                             Value="1" />
+                        <RegistryValue
+                            Type="string"
+                            Name="RunAs"
+                            Value="." />
                         <RegistryValue
                             Type="integer"
                             Name="Credentials"
@@ -146,7 +154,7 @@
                         <RegistryValue
                             Type="string"
                             Name="Executable"
-                            Value="[INSTALLDIR]bin\sshfs-win.exe"
+                            Value="[INSTALLDIR]bin\sshfs-win-svc.exe"
                             KeyPath="yes" />
                         <RegistryValue
                             Type="string"
@@ -160,6 +168,10 @@
                             Type="integer"
                             Name="JobControl"
                             Value="1" />
+                        <RegistryValue
+                            Type="string"
+                            Name="RunAs"
+                            Value="." />
                         <RegistryValue
                             Type="integer"
                             Name="Credentials"
@@ -176,7 +188,7 @@
                         <RegistryValue
                             Type="string"
                             Name="Executable"
-                            Value="[INSTALLDIR]bin\sshfs-win.exe"
+                            Value="[INSTALLDIR]bin\sshfs-win-svc.exe"
                             KeyPath="yes" />
                         <RegistryValue
                             Type="string"
@@ -190,6 +202,10 @@
                             Type="integer"
                             Name="JobControl"
                             Value="1" />
+                        <RegistryValue
+                            Type="string"
+                            Name="RunAs"
+                            Value="." />
                         <RegistryValue
                             Type="integer"
                             Name="Credentials"
