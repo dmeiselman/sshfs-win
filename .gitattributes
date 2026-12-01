@@ -1,0 +1,7 @@
+# Keep LF where the Cygwin build needs it, even on Windows checkouts with
+# core.autocrlf=true (Git for Windows' default): patch --binary rejects CRLF
+# hunks against the LF sshfs sources, and bash chokes on CRLF scripts.
+*.patch     -text
+tools/signtool text eol=lf
+Makefile    text eol=lf
+*.sh        text eol=lf
