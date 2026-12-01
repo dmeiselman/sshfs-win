@@ -219,6 +219,18 @@ jobs:
           Move-Item -Force "$kh.bak" $kh
           if (-not $failed) { throw "mount succeeded despite a changed host key" }
 
+      - name: Option-injection UNC paths are rejected
+        run: |
+          $exe = 'C:\Program Files\SSHFS-Win\bin\sshfs-win.exe'
+          $marker = "$env:RUNNER_TEMP\pwned.txt"
+          foreach ($inst in @("[-oProxyCommand cmd.exe /c echo x>$marker]", '-oProxyCommand calc', 'alice@-host')) {
+            $out = & $exe svc "\sshfs\$inst" Y: $env:USERNAME 2>&1
+            Write-Host "$inst -> rc=$LASTEXITCODE $out"
+            if ($LASTEXITCODE -eq 0 -or "$out" -notmatch 'invalid') { throw "not rejected: $inst" }
+          }
+          if (Test-Path $marker) { throw "injected command ran" }
+          exit 0   # the rejected invocations above leave $LASTEXITCODE=1
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v5
