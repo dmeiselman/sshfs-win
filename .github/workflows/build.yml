@@ -334,7 +334,16 @@ jobs:
               ForEach-Object { Write-Host "event: $($_.TimeCreated.ToString('HH:mm:ss')) $($_.ProviderName): $($_.Message)" }
             throw
           }
-          # A wrong password must be refused ("KO"), promptly: not hang, not mount.
+          # Mounts run as the mapping user, whose ssh keys would otherwise be tried first: give
+          # sshpwtest the runner's key and prove it works, so a wrong password that "mounts"
+          # would show the key was used instead of the password.
+          $akDir = 'C:\Users\sshpwtest\.ssh'   # the profile exists after the login above
+          New-Item -ItemType Directory -Force $akDir | Out-Null
+          Get-Content "$env:USERPROFILE\.ssh\id_rsa.pub" | Set-Content "$akDir\authorized_keys"
+          & "$env:SSH_BIN\ssh.exe" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL sshpwtest@localhost exit 2>&1 | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw 'key login for sshpwtest does not work; the wrong-password check would prove nothing' }
+          Write-Host 'key login for sshpwtest works'
+          # A wrong password must be refused ("KO"), promptly: not hang, not mount, not fall back to a key.
           $out = Join-Path $env:RUNNER_TEMP 'netuse-badpw.out'
           $t = [Diagnostics.Stopwatch]::StartNew()
           $nu = Start-Process net -ArgumentList @('use', 'T:', '\\sshfs\sshpwtest@localhost', 'wrong-password', '/user:sshpwtest') `
@@ -342,7 +351,7 @@ jobs:
           if (-not $nu.WaitForExit(90000)) { $nu | Stop-Process -Force; throw 'net use with a wrong password hung' }
           Get-Content $out, "$out.err" -ErrorAction SilentlyContinue | Write-Host
           Write-Host "wrong password: exit $($nu.ExitCode) after $([int]$t.Elapsed.TotalSeconds) s"
-          if ($nu.ExitCode -eq 0) { net use T: /delete /y | Out-Null; throw 'a wrong password mounted' }
+          if ($nu.ExitCode -eq 0) { net use T: /delete /y | Out-Null; throw 'a wrong password mounted (key used instead?)' }
           exit 0
 
       - name: sshfs.k works with an ed25519-only key (#210)
