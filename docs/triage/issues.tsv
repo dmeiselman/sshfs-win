@@ -33,7 +33,7 @@ number	state	created	closed	thumbs_up	comments	themes	fork_status	title
 443	closed	2024-09-17	2024-09-18	0	3			Security issue: Credentials stored in plain text format
 442	open	2024-09-09		1	1	permissions,names-links		Fail to access files under linked directory
 441	open	2024-08-15		0	0	stability		Cant unmount
-440	open	2024-08-07		0	1	permissions,mapping	investigated	Permission denied when creating files through `net use \\\\sshfs`  but not through `sshfs-win svc`
+440	open	2024-08-07		0	1	permissions,mapping	in-progress	Permission denied when creating files through `net use \\\\sshfs`  but not through `sshfs-win svc`
 438	open	2024-07-26		0	1			Multiple fold/text document show up after New folder/Text Document on Window client
 437	open	2024-07-11		0	1	permissions,mapping		Cannot access filesystem using mapping, can access using SSHFS win-manager
 436	open	2024-07-09		0	2	permissions,install-build	fixed	New Release request using sshfs-3.7.3 - Addresses "Permission denied" for cloning Git Repos
@@ -196,7 +196,7 @@ number	state	created	closed	thumbs_up	comments	themes	fork_status	title
 267	closed	2021-01-07	2021-01-12	0	28	auth		Use PuTTY Pageant (or KiTTY Kageant) for encrypted SSH keys
 266	open	2021-01-05		0	4	permissions		You do not have permission to access Y:\\
 265	open	2021-01-04		0	2	mapping		Mapping network drive via file explorer works, but using net use gives 'the network name could not be found' error.
-264	open	2020-12-21		1	6	auth,ssh-config	not-fixed	id_ed25519 support in addition to id_rsa ?
+264	open	2020-12-21		1	6	auth,ssh-config	fixed	id_ed25519 support in addition to id_rsa ?
 263	closed	2020-12-16	2020-12-16	0	1	install-build		do you need to restart after installation?
 261	open	2020-12-13		4	4	auth		Google Authenticator
 260	closed	2020-12-11	2021-02-03	0	7	install-build		Upgrade all the libraries+tools to the latest version
@@ -223,7 +223,7 @@ number	state	created	closed	thumbs_up	comments	themes	fork_status	title
 237	open	2020-09-28		0	1			Usage SSHFS-WIN with LocalSystem account
 236	closed	2020-09-27	2020-09-27	0	1	auth,ssh-config		Support multiple/arbitrary public keys
 235	closed	2020-09-26	2020-10-02	0	2	permissions,mapping		Can access from mingw64, however can not see in file explorer
-234	open	2020-09-24		9	7	auth,ssh-config		Pagent ssh agent support.
+234	open	2020-09-24		9	7	auth,ssh-config	planned	Pagent ssh agent support.
 233	open	2020-09-23		0	4			Cannot re-connect with sshfs a few days after a successful connection
 232	open	2020-09-23		0	1			error with accents
 231	closed	2020-09-21	2020-11-22	0	5	auth		How to specify path of id_rsa?
@@ -245,7 +245,7 @@ number	state	created	closed	thumbs_up	comments	themes	fork_status	title
 213	open	2020-06-25		0	0			add to alternative.to
 212	closed	2020-06-22	2020-06-24	0	2	permissions		Different permission problem (how to interpret fsptool perm results)
 211	closed	2020-06-20	2020-06-21	0	4	permissions		Win10/Linux SSHFS-WIN - weird permission problem (similar but not same as other permission issues here)
-210	open	2020-06-14		9	2	auth	not-fixed	Does not work with id_ed25519 keys by default
+210	open	2020-06-14		9	2	auth	fixed	Does not work with id_ed25519 keys by default
 207	open	2020-06-08		0	8	mapping		Can't map drive inside Explorer or with NET USE
 206	open	2020-06-08		0	1	install-build		Cygwin-integrated installation
 203	closed	2020-06-04	2020-06-04	0	1			sshfs exits with nothing if volname option is too long
@@ -341,7 +341,7 @@ number	state	created	closed	thumbs_up	comments	themes	fork_status	title
 109	closed	2019-09-28	2020-01-25	0	2	stability		Crashes on folder creations
 108	closed	2019-09-18	2020-05-05	0	11	stability		Automatically reconnect on remote available
 107	closed	2019-09-11	2019-09-18	0	5	stability		Disconnects shortly after successfully connecting and mounting
-106	open	2019-09-02		0	4	permissions	not-fixed	Access denied when writing to SSHFS mount on Windows 2012
+106	open	2019-09-02		0	4	permissions	fixed-pending	Access denied when writing to SSHFS mount on Windows 2012
 105	open	2019-08-30		0	1	permissions		non-domain joined Windows PC mounts the remote drive as read-only
 104	open	2019-08-01		4	3	ssh-config,performance		Support for streaming large files with lookahead
 103	closed	2019-07-31	2019-08-06	0	3			How Can I Mount a Specific Drive in Windows Hosts that Run OpenSSH Server Feature?
@@ -369,7 +369,7 @@ number	state	created	closed	thumbs_up	comments	themes	fork_status	title
 81	open	2019-03-08		0	2			Cannot  seem to use sshfs from Command Prompt/ Powershell and Bash.
 80	open	2019-02-16		0	4	names-links		folder with invalid symbolic link appear empty
 79	open	2019-02-07		9	2	auth,ssh-config		Support for Keyboard-Interactive Authentication?
-78	open	2019-01-22		6	6	auth,ssh-config		Include support for Pageant
+78	open	2019-01-22		6	6	auth,ssh-config	planned	Include support for Pageant
 77	closed	2019-01-08	2019-07-11	0	3	stability		sshfwin crashes randomly
 76	closed	2018-12-28	2019-04-16	0	2	ssh-config,install-build		"sshfs.exe --version" command reports wrong version
 75	open	2018-12-04		0	0			One command, automatically executed twice

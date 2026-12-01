@@ -16,11 +16,14 @@ Refresh with `tools/triage/refresh.sh` (needs an authenticated `gh` and `jq`); i
 ## Status in this fork
 
 Status values, strongest first:
-- **fixed**: the root cause is fixed, and CI tests it.
+- **fixed**: the root cause is fixed on `main`, and CI tests it.
+- **fixed-pending**: fixed and CI-tested on a branch that hasn't been merged yet.
 - **likely-fixed**: the report matches a root cause we fixed and tested, but the reporter hasn't confirmed.
 - **possibly-fixed**: plausible, untested.
 - **mitigated**: the effect is reduced, not eliminated.
 - **partial**: part of the report is fixed.
+- **in-progress**: being worked on (see the branch).
+- **planned**: on the roadmap; depends on other work.
 - **by-design**: the behaviour is intentional.
 - **investigating** / **investigated**: we have findings, but no fix.
 - **not-fixed**: confirmed still present.
@@ -31,11 +34,14 @@ The evidence for each entry is in `fork-status.tsv`.
 | Issue | Status | Branch | Title |
 |---|---|---|---|
 | [#53](https://github.com/winfsp/sshfs-win/issues/53) | fixed | main | git init failed with Permission denied |
+| [#210](https://github.com/winfsp/sshfs-win/issues/210) | fixed | main | Does not work with id_ed25519 keys by default |
 | [#249](https://github.com/winfsp/sshfs-win/issues/249) | fixed | main | sshfs-win not checking SSH host keys |
+| [#264](https://github.com/winfsp/sshfs-win/issues/264) | fixed | main | id_ed25519 support in addition to id_rsa ? |
 | [#297](https://github.com/winfsp/sshfs-win/issues/297) | fixed | main | Update SSHFS to latest upstream version (3.7.2) |
 | [#425](https://github.com/winfsp/sshfs-win/issues/425) | fixed | main | sshfs version is too old. Please update to at least version 3.5.2 |
 | [#436](https://github.com/winfsp/sshfs-win/issues/436) | fixed | main | New Release request using sshfs-3.7.3 - Addresses "Permission denied"  |
 | [#472](https://github.com/winfsp/sshfs-win/issues/472) | fixed | main | mkdir on existing directory fails with wrong error (access denied) |
+| [#106](https://github.com/winfsp/sshfs-win/issues/106) | fixed-pending | fix/idmap-user-chown | Access denied when writing to SSHFS mount on Windows 2012 |
 | [#101](https://github.com/winfsp/sshfs-win/issues/101) | likely-fixed | main | You do not have permission to access... error when trying to browse SS |
 | [#186](https://github.com/winfsp/sshfs-win/issues/186) | likely-fixed | main | Random "Access denied" message creating files or directories when run  |
 | [#244](https://github.com/winfsp/sshfs-win/issues/244) | likely-fixed | main | Connect to win10: Can read/write, but cannot rename/delete (however, C |
@@ -49,15 +55,14 @@ The evidence for each entry is in `fork-status.tsv`.
 | [#470](https://github.com/winfsp/sshfs-win/issues/470) | mitigated | main | Question: Automatically reconnect mounted drive after Win11 power savi |
 | [#68](https://github.com/winfsp/sshfs-win/issues/68) | partial | main | Different permissions when creating directories compared to SSH shell  |
 | [#360](https://github.com/winfsp/sshfs-win/issues/360) | partial | main | no way to uninstall sshfs-win prior install new release |
+| [#440](https://github.com/winfsp/sshfs-win/issues/440) | in-progress | security/runas-user | Permission denied when creating files through `net use \\\\sshfs`  but |
+| [#78](https://github.com/winfsp/sshfs-win/issues/78) | planned | - | Include support for Pageant |
+| [#234](https://github.com/winfsp/sshfs-win/issues/234) | planned | - | Pagent ssh agent support. |
 | [#484](https://github.com/winfsp/sshfs-win/issues/484) | by-design | main | -o reconnect hangs with password_stdout: closed stdout is reused as PT |
 | [#155](https://github.com/winfsp/sshfs-win/issues/155) | investigated | - | System error 67 when attempting to mount |
 | [#384](https://github.com/winfsp/sshfs-win/issues/384) | investigated | - | System error 67 has occurred |
-| [#440](https://github.com/winfsp/sshfs-win/issues/440) | investigated | - | Permission denied when creating files through `net use \\\\sshfs`  but |
 | [#459](https://github.com/winfsp/sshfs-win/issues/459) | investigated | - | System error 67 has occurred on Windows 11 24h2 |
 | [#467](https://github.com/winfsp/sshfs-win/issues/467) | investigated | - | System Error 67 Windows 11 25h2 |
-| [#106](https://github.com/winfsp/sshfs-win/issues/106) | not-fixed | - | Access denied when writing to SSHFS mount on Windows 2012 |
-| [#210](https://github.com/winfsp/sshfs-win/issues/210) | not-fixed | - | Does not work with id_ed25519 keys by default |
-| [#264](https://github.com/winfsp/sshfs-win/issues/264) | not-fixed | - | id_ed25519 support in addition to id_rsa ? |
 | [#291](https://github.com/winfsp/sshfs-win/issues/291) | not-fixed | - | Legacy KexAlgorithims |
 | [#347](https://github.com/winfsp/sshfs-win/issues/347) | open | - | Looking for co-maintainer |
 
@@ -111,14 +116,14 @@ Corrections, recorded deliberately:
 | Issue | 👍 | Comments | Fork status | Title |
 |---|---|---|---|---|
 | [#214](https://github.com/winfsp/sshfs-win/issues/214) | 10 | 8 | mitigated | sshfs-win stops working, randomly, requires restart of winFSB service  |
-| [#234](https://github.com/winfsp/sshfs-win/issues/234) | 9 | 7 | — | Pagent ssh agent support. |
-| [#210](https://github.com/winfsp/sshfs-win/issues/210) | 9 | 2 | not-fixed | Does not work with id_ed25519 keys by default |
+| [#234](https://github.com/winfsp/sshfs-win/issues/234) | 9 | 7 | planned | Pagent ssh agent support. |
+| [#210](https://github.com/winfsp/sshfs-win/issues/210) | 9 | 2 | fixed | Does not work with id_ed25519 keys by default |
 | [#79](https://github.com/winfsp/sshfs-win/issues/79) | 9 | 2 | — | Support for Keyboard-Interactive Authentication? |
 | [#347](https://github.com/winfsp/sshfs-win/issues/347) | 9 | 1 | open | Looking for co-maintainer |
 | [#457](https://github.com/winfsp/sshfs-win/issues/457) | 8 | 4 | — | Workarounds for getting private key access to remote host file systems |
 | [#9](https://github.com/winfsp/sshfs-win/issues/9) | 7 | 32 | — | Symlinks do not work |
 | [#53](https://github.com/winfsp/sshfs-win/issues/53) | 7 | 16 | fixed | git init failed with Permission denied |
-| [#78](https://github.com/winfsp/sshfs-win/issues/78) | 6 | 6 | — | Include support for Pageant |
+| [#78](https://github.com/winfsp/sshfs-win/issues/78) | 6 | 6 | planned | Include support for Pageant |
 | [#444](https://github.com/winfsp/sshfs-win/issues/444) | 6 | 2 | — | Potential Fixes for "Network Name cannot be found" with sshfs.k |
 | [#59](https://github.com/winfsp/sshfs-win/issues/59) | 5 | 40 | — | Intensive I/O causes resource unavailable |
 | [#166](https://github.com/winfsp/sshfs-win/issues/166) | 5 | 15 | — | SSHFS over jumphost fails |

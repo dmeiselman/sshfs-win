@@ -18,14 +18,16 @@ number	status	branch	evidence
 459	investigated	-	System error 67 on Win11 24H2; see #155.
 467	investigated	-	System error 67 on Win11 25H2; see #155.
 384	investigated	-	System error 67; see #155.
-210	not-fixed	-	sshfs.k hardcodes IdentityFile=~/.ssh/id_rsa, so ed25519 keys are not used by default (also #264). Candidate fix.
-264	not-fixed	-	Same as #210.
+210	fixed	main	sshfs.k/sshfs.kr pass all standard OpenSSH identity files (id_rsa, id_ecdsa, id_ecdsa_sk, id_ed25519, id_ed25519_sk) from the user's .ssh; ssh skips missing ones. CI: mounts with an ed25519-only key (main 36b74b5).
+264	fixed	main	Same as #210 (main 36b74b5).
 347	open	-	Maintainer's call for co-maintainers (2022); this fork is a response to it.
 322	likely-fixed	main	Exact chown signature: elevated cmd, first create 'Access is denied', second attempt succeeds (the file already exists, so no chown). Not confirmed with the reporter. Win11 VM, 2026-12-01: fix/create-chown (sshfs 3.7.7) against a real Linux OpenSSH server passes all core checks for elevated admin, non-elevated admin and a standard user, direct and via net use.
 186	likely-fixed	main	Exact chown signature: CMD as admin, mkdir 'Access denied' but the directory is created. Not confirmed with the reporter. Win11 VM, 2026-12-01: fix/create-chown (sshfs 3.7.7) against a real Linux OpenSSH server passes all core checks for elevated admin, non-elevated admin and a standard user, direct and via net use.
 381	likely-fixed	main	Directory creation reports insufficient permissions but the directory is created: chown signature (elevation not stated). Not confirmed. Win11 VM, 2026-12-01: fix/create-chown (sshfs 3.7.7) against a real Linux OpenSSH server passes all core checks for elevated admin, non-elevated admin and a standard user, direct and via net use.
 68	partial	main	New directories owned by uid 544 (BUILTIN\Administrators): a root server accepted the stray chown; the fix stops that chown. The 0700 mode on new directories is a separate create-mode issue (see #180), not fixed. Win11 VM, 2026-12-01: fix/create-chown (sshfs 3.7.7) against a real Linux OpenSSH server passes all core checks for elevated admin, non-elevated admin and a standard user, direct and via net use.
-106	not-fixed	-	Identical chown symptom, but the reporter mounts with -o idmap=user, where 40-chown.patch deliberately does not apply (it only skips chown for idmap=none). Follow-up: also skip chown for uids that are not the mapped local user.
-440	investigated	-	net use mounts run sshfs.exe as NT AUTHORITY\SYSTEM via the WinFsp launcher (verified on the Win11 VM), which explains 'ssh config not detected' (SYSTEM's home). Create failures may be the chown issue; unconfirmed.
+106	fixed-pending	fix/idmap-user-chown	patches/40-chown.patch extended to idmap=user: chown to ids other than the mapped local user returns ENOSYS. CI green with a -oidmap=user mount test (44de225); control run without the fix (test/idmap-baseline) pending. Matters for GUI front ends: SSHFS-Win Manager runs sshfs.exe directly with -oidmap=user.
+440	in-progress	security/runas-user	net use mounts run sshfs as SYSTEM, so ssh config/keys/agents of the user are not used. RunAs="." (mount as the user) works on the Win11 VM with a native starter (sshfs-win-svc.exe) that gives sshfs-win its own hidden, user-owned console; graceful unmount via forwarded Ctrl+Break under test.
 296	possibly-fixed	main	Hardened cipher/KEX server settings: the 2021 release bundles a ~2021 OpenSSH; current builds bundle OpenSSH 10.6p2. Untested.
 291	not-fixed	-	Legacy SHA1 KEX servers: newer OpenSSH is stricter, not looser. Workaround: pass -o KexAlgorithms=+diffie-hellman-group14-sha1 (or similar) as SSHFS options.
+78	planned	-	Pageant/agent support needs mounts to run as the user (security/runas-user) and then Windows' own ssh.exe (named-pipe agents: Pageant, Windows ssh-agent, 1Password). Cygwin ssh only supports Unix-socket agents.
+234	planned	-	Pageant/agent support needs mounts to run as the user (security/runas-user) and then Windows' own ssh.exe (named-pipe agents: Pageant, Windows ssh-agent, 1Password). Cygwin ssh only supports Unix-socket agents.
