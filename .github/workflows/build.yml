@@ -39,7 +39,7 @@ jobs:
           install-dir: C:\cygwin
           add-to-path: false
           packages: >-
-            gcc-core,git,libglib2.0-devel,make,meson,ninja,patch,pkg-config,openssh
+            gcc-core,git,libglib2.0-devel,make,meson,ninja,patch,pkg-config,openssh,mingw64-x86_64-gcc-core
 
       - name: Install WinFsp (latest release)
         shell: pwsh
@@ -71,7 +71,23 @@ jobs:
         run: |
           export PATH=/usr/local/bin:/usr/bin:/cygdrive/c/Windows/system32:/cygdrive/c/Windows:/cygdrive/c/Windows/System32/WindowsPowerShell/v1.0
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
-          make
+          if [ "$GITHUB_REPOSITORY" = winfsp/sshfs-win ]; then
+            make
+          else
+            # Builds outside the upstream repository must not look official.
+            make 'MyCompanyName="'"${GITHUB_REPOSITORY_OWNER}"' (unofficial build)"' \
+                 'MyProductVersion="2026.1 Beta1 (unofficial build)"'
+          fi
+
+      # patch(1) applies hunks by context and can silently land in the wrong function
+      # after upstream code moves (it did: 40-chown landed in sshfs_chmod on 3.7.7).
+      - name: Verify patches landed where intended
+        run: |
+          src="$(cygpath -u "$GITHUB_WORKSPACE")/.build/x64/src/sshfs/sshfs.c"
+          body() { sed -n "/^static int $1(/,/^}/p" "$src"; }
+          [ "$(body sshfs_chown | grep -c 'return -ENOSYS')" -ge 1 ] || { echo "40-chown not in sshfs_chown"; exit 1; }
+          [ "$(body sshfs_chmod | grep -c 'return -ENOSYS')" = 0 ] || { echo "40-chown landed in sshfs_chmod"; exit 1; }
+          echo "patch placement OK"
 
       - uses: actions/upload-artifact@v5
         with:
@@ -83,6 +99,8 @@ jobs:
       # two cygwin1.dll copies in one process tree and the child exits with 127.
       # In production the WinFsp launcher starts them natively, as here.
       - name: Smoke test binaries
+        env:
+          EXPECTED_SSHFS_VERSION: '3.7.7'   # keep in sync with the sshfs submodule
         shell: pwsh
         working-directory: .build/x64/root/bin
         run: |
@@ -93,4 +111,284 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "$exe $arg exited with $LASTEXITCODE" }
           }
           Check sshfs.exe '-V'
+          # Guard against an accidental submodule change (it happened once: a commit -a from a
+          # checkout with a stale submodule silently reverted 3.7.7 to 3.7.1).
+          $v = (& .\sshfs.exe -V 2>&1 | Out-String)
+          if ($v -notmatch "SSHFS version $([regex]::Escape($env:EXPECTED_SSHFS_VERSION))\b") {
+            throw "bundled sshfs is not $env:EXPECTED_SSHFS_VERSION`n$v"
+          }
           Check ssh.exe '-V'
+
+  mount-test:
+    needs: build
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # build: this branch's MSI. upstream: last official release (baseline).
+        variant: [build, upstream]
+    name: mount-test (${{ matrix.variant }})
+    # The official release is a baseline for comparison; its failures are expected.
+    continue-on-error: ${{ matrix.variant == 'upstream' }}
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+
+      - uses: actions/download-artifact@v5
+        if: matrix.variant == 'build'
+        with:
+          name: sshfs-win-msi-x64
+          path: msi
+
+      - name: Download official SSHFS-Win release
+        if: matrix.variant == 'upstream'
+        run: gh release download --repo winfsp/sshfs-win --pattern '*-x64.msi' --dir msi
+
+      - name: Install WinFsp (latest release) and SSHFS-Win
+        run: |
+          gh release download --repo winfsp/winfsp --pattern 'winfsp-*.msi' --dir $env:RUNNER_TEMP
+          foreach ($m in @((Get-ChildItem "$env:RUNNER_TEMP\winfsp-*.msi")[0], (Get-ChildItem msi\*.msi)[0])) {
+            Write-Host "Installing $($m.Name)"
+            $log = "$env:RUNNER_TEMP\$($m.BaseName).log"
+            $p = Start-Process msiexec -Wait -PassThru -ArgumentList @('/i', "`"$($m.FullName)`"", '/qn', '/norestart', '/l*v', "`"$log`"")
+            if ($p.ExitCode -ne 0) { Get-Content $log -Tail 50; exit $p.ExitCode }
+          }
+
+      - name: Fork builds are labelled unofficial
+        if: matrix.variant == 'build' && github.repository != 'winfsp/sshfs-win'
+        run: |
+          $p = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+            Where-Object { $_.DisplayName -like 'SSHFS-Win*' }
+          $p | ForEach-Object { Write-Host "installed: $($_.DisplayName) | publisher: $($_.Publisher)" }
+          if (-not $p -or $p.DisplayName -notmatch 'unofficial' -or $p.Publisher -notmatch 'unofficial' -or $p.Publisher -match 'Navimatics') {
+            throw 'fork build is not labelled as unofficial'
+          }
+
+      - name: Set up local SSH server
+        run: ./.github/scripts/setup-sshd.ps1
+
+      - name: Server view (sftp ls)
+        run: |
+          "ls -la", "mkdir sftp-probe", "ls -la sftp-probe", "rmdir sftp-probe" | Set-Content "$env:RUNNER_TEMP\batch.txt"
+          & "$env:SSH_BIN\sftp.exe" -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL -b "$env:RUNNER_TEMP\batch.txt" "$env:USERNAME@localhost" 2>&1 | Select-Object -First 30
+
+      - name: Mount test (direct, as current user)
+        env:
+          SSHFS_TEST_DIAG: '1'
+          SSHFS_TEST_DEBUG: '1'
+        # Windows OpenSSH's sftp-server cannot rename/delete files that still have open
+        # handles; these pass against the POSIX server below.
+        run: ./.github/scripts/mount-test.ps1 -Mode direct -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
+
+      # POSIX-semantics server: Cygwin's sftp-server behind socat; sshfs connects
+      # with -o directport (no ssh). Representative of Linux servers for file ops.
+      - name: Install Cygwin (POSIX SFTP server)
+        uses: cygwin/cygwin-install-action@v4
+        with:
+          platform: x86_64
+          install-dir: C:\cygwin
+          add-to-path: false
+          packages: openssh,socat
+
+      - name: Mount test (POSIX SFTP server)
+        env:
+          SSHFS_TEST_DIAG: '1'
+          SSHFS_TEST_DEBUG: '1'
+        # socat is started in this same step: the runner kills processes left over
+        # from earlier steps.
+        run: |
+          New-Item -ItemType Directory -Force C:\sftproot | Out-Null
+          Set-Content C:\sftproot\POSIX-SERVER-MARKER 'x'
+          $server = @('/usr/sbin/sftp-server', '/usr/lib/ssh/sftp-server', '/usr/libexec/sftp-server') |
+            Where-Object { Test-Path ("C:\cygwin" + $_.Replace('/', '\') + '.exe') } | Select-Object -First 1
+          if (-not $server) { throw "sftp-server not found in Cygwin" }
+          Write-Host "using $server"
+          # sftp-server.exe is not next to the Cygwin DLLs; make them findable.
+          $env:PATH = "C:\cygwin\bin;$env:PATH"
+          Start-Process C:\cygwin\bin\socat.exe -WindowStyle Hidden -RedirectStandardError "$env:RUNNER_TEMP\socat.log" `
+            -ArgumentList "-d -d TCP-LISTEN:7022,bind=127.0.0.1,reuseaddr,fork `"EXEC:$server -d /cygdrive/c/sftproot`""
+          Start-Sleep 2
+          if (-not (Get-NetTCPConnection -LocalPort 7022 -State Listen -ErrorAction SilentlyContinue)) { Get-Content "$env:RUNNER_TEMP\socat.log"; throw "socat not listening" }
+          try {
+            ./.github/scripts/mount-test.ps1 -Mode direct -Drive 'Y:' -RemoteHost 127.0.0.1 -Label posix -NoRemoteUser -ExpectFile POSIX-SERVER-MARKER -ExtraArgs '-odirectport=7022'
+          } catch {
+            Write-Host "== socat log"; Get-Content "$env:RUNNER_TEMP\socat.log" -ErrorAction SilentlyContinue
+            throw
+          }
+
+      - name: RunAs probe (which programs survive RunAs=".")
+        if: always() && matrix.variant == 'build'
+        run: |
+          $base = 'HKLM:\SOFTWARE\WOW6432Node\WinFsp\Services'
+          $sw = 'C:\Program Files\SSHFS-Win\bin\sshfs-win.exe'
+          $probes = @(
+            @{ Name='probe-cyg-system'; Exe='C:\cygwin\bin\bash.exe'; Cmd='-c "id > /cygdrive/c/probe-cyg-system.txt 2>&1"'; RunAs=$null }
+          )
+          foreach ($p in $probes) {
+            $k = "$base\$($p.Name)"
+            New-Item $k -Force | Out-Null
+            Set-ItemProperty $k Executable $p.Exe
+            Set-ItemProperty $k CommandLine $p.Cmd
+            Set-ItemProperty $k Security 'D:P(A;;RPWPLC;;;WD)'
+            Set-ItemProperty $k Stderr "C:\$($p.Name).log"
+            New-ItemProperty $k JobControl -Value 1 -PropertyType DWord -Force | Out-Null
+            if ($p.RunAs) { Set-ItemProperty $k RunAs $p.RunAs }
+          }
+          $lc = 'C:\Program Files (x86)\WinFsp\bin\launchctl-x64.exe'
+          foreach ($p in $probes) {
+            Write-Host "== $($p.Name): launchctl start"
+            & $lc start $p.Name i1 2>&1 | Write-Host
+            Start-Sleep 3
+            $log = "C:\$($p.Name).log"
+            if (Test-Path $log) { Write-Host "-- stderr ($((Get-Item $log).Length) bytes):"; Get-Content $log | Select-Object -First 5 | Write-Host }
+            else { Write-Host "-- no stderr file" }
+            $out = "C:\$($p.Name).txt"
+            if (Test-Path $out) { Write-Host "-- output file:"; Get-Content $out | Write-Host } else { Write-Host "-- no output file" }
+          }
+          # The launcher executable as SYSTEM (no RunAs) with stderr + sshfs debug captured:
+          # Stderr capture works without RunAs, so this shows why a launch fails.
+          $sk0 = Get-ItemProperty "$base\sshfs.k"
+          $k = "$base\probe-svc-system"
+          New-Item $k -Force | Out-Null
+          Set-ItemProperty $k Executable $sk0.Executable
+          Set-ItemProperty $k CommandLine 'svc %1 %2 %U -odebug,sshfs_debug'
+          Set-ItemProperty $k Security 'D:P(A;;RPWPLC;;;WD)'
+          Set-ItemProperty $k Stderr 'C:\probe-svc-system.log'
+          New-ItemProperty $k JobControl -Value 1 -PropertyType DWord -Force | Out-Null
+          Write-Host "== probe-svc-system: $($sk0.Executable) as SYSTEM"
+          & $lc start probe-svc-system "$env:USERNAME@localhost" "\probe-svc-system\$env:USERNAME@localhost" 'P:' 2>&1 | Write-Host
+          $ok = $false; for ($i = 0; $i -lt 20 -and -not $ok; $i++) { Start-Sleep 1; $ok = Test-Path 'P:\' }
+          Write-Host "-- drive P: appeared: $ok"
+          if (Test-Path C:\probe-svc-system.log) { Write-Host "-- stderr:"; Get-Content C:\probe-svc-system.log | Select-Object -First 40 | Write-Host }
+          & $lc stop probe-svc-system "$env:USERNAME@localhost" 2>&1 | Out-Null
+          Get-Process sshfs-win, sshfs-win-svc, sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
+
+          # Real sshfs-win under RunAs=".", with and without the %U (DOMAIN\user) argument.
+          $sk = Get-ItemProperty "$base\sshfs.k"
+          foreach ($v in @(@{ Name='probe-svc-noU'; Cmd='svc %1 %2'; Drive='R:' }, @{ Name='probe-svc-withU'; Cmd='svc %1 %2 %U'; Drive='Q:' }, @{ Name='probe-svc-withU-again'; Cmd='svc %1 %2 %U'; Drive='S:' })) {
+            $k = "$base\$($v.Name)"
+            New-Item $k -Force | Out-Null
+            Set-ItemProperty $k Executable $sk.Executable
+            Set-ItemProperty $k CommandLine $v.Cmd
+            Set-ItemProperty $k Security 'D:P(A;;RPWPLC;;;WD)'
+            New-ItemProperty $k JobControl -Value 1 -PropertyType DWord -Force | Out-Null
+            Set-ItemProperty $k RunAs '.'
+            Write-Host "== $($v.Name): $($v.Cmd)"
+            & $lc start $v.Name "$env:USERNAME@localhost" "\$($v.Name)\$env:USERNAME@localhost" $v.Drive 2>&1 | Write-Host
+            $ok = $false; for ($i = 0; $i -lt 20 -and -not $ok; $i++) { Start-Sleep 1; $ok = Test-Path "$($v.Drive)\" }
+            $procs = Get-CimInstance Win32_Process -Filter "Name='sshfs-win.exe' or Name='sshfs-win-svc.exe' or Name='sshfs.exe' or Name='ssh.exe'" |
+              ForEach-Object { "$($_.Name)/$($_.ProcessId) user=$((Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User) cpu=$([math]::Round(($_.KernelModeTime + $_.UserModeTime)/1e7,1))s" }
+            Write-Host "-- drive $($v.Drive) appeared: $ok"; $procs | ForEach-Object { Write-Host "   $_" }
+            & $lc stop $v.Name "$env:USERNAME@localhost" 2>&1 | Out-Null
+            Get-Process sshfs-win, sshfs-win-svc, sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          exit 0
+
+      - name: Mount test (net use, via WinFsp launcher)
+        env:
+          # RunAs=".": the launcher must start sshfs as the user who ran net use, not SYSTEM.
+          SSHFS_TEST_EXPECT_USER_OWNER: ${{ matrix.variant == 'build' && '1' || '' }}
+        run: ./.github/scripts/mount-test.ps1 -Mode netuse -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
+
+      - name: sshfs.k works with an ed25519-only key (#210)
+        if: matrix.variant == 'build'
+        run: |
+          $ssh = Join-Path $env:USERPROFILE '.ssh'
+          Move-Item "$ssh\id_rsa" "$ssh\id_rsa.moved"; Move-Item "$ssh\id_rsa.pub" "$ssh\id_rsa.pub.moved"
+          try {
+            cmd /c "`"$env:SSH_BIN\ssh-keygen.exe`" -q -t ed25519 -N `"`" -f `"$ssh\id_ed25519`""
+            if ($LASTEXITCODE -ne 0) { throw 'ssh-keygen failed' }
+            Get-Content "$ssh\id_ed25519.pub" | Add-Content 'C:\ProgramData\ssh\administrators_authorized_keys'
+            ./.github/scripts/mount-test.ps1 -Mode direct -Drive 'W:' -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete','git init'
+          } finally {
+            Remove-Item "$ssh\id_ed25519", "$ssh\id_ed25519.pub" -ErrorAction SilentlyContinue
+            Move-Item "$ssh\id_rsa.moved" "$ssh\id_rsa"; Move-Item "$ssh\id_rsa.pub.moved" "$ssh\id_rsa.pub"
+          }
+
+      # idmap=user is how GUI front ends (e.g. SSHFS-Win Manager) mount; elevated creates
+      # used to fail there too (#106). Windows' sftp-server refuses the stray chown.
+      - name: Mount test with idmap=user (#106)
+        run: ./.github/scripts/mount-test.ps1 -Mode direct -Drive 'V:' -ExtraArgs '-oidmap=user' -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete','git init'
+
+      - name: Changed host key is refused
+        run: |
+          $kh = Join-Path $env:USERPROFILE '.ssh\known_hosts'
+          if (-not (Select-String -Path $kh -Pattern '^localhost ' -Quiet)) { throw "localhost was not recorded in $kh" }
+          Copy-Item $kh "$kh.bak"
+          # Replace the recorded localhost key(s) with an unrelated ed25519 key.
+          $bogus = "$env:RUNNER_TEMP\bogus"
+          cmd /c "`"$env:SSH_BIN\ssh-keygen.exe`" -q -t ed25519 -N `"`" -f `"$bogus`""
+          $pub = (Get-Content "$bogus.pub").Split(' ')
+          (Get-Content $kh | Where-Object { $_ -notmatch '^localhost ' }) + "localhost $($pub[0]) $($pub[1])" | Set-Content $kh
+          $failed = $false
+          try { ./.github/scripts/mount-test.ps1 -Mode direct -Drive X: } catch {
+            if ("$_" -notmatch 'did not appear') { throw "unexpected failure (not a host key refusal): $_" }
+            $failed = $true; Write-Host "mount refused as expected: $_"
+          }
+          Move-Item -Force "$kh.bak" $kh
+          if (-not $failed) { throw "mount succeeded despite a changed host key" }
+
+      - name: Option-injection UNC paths are rejected
+        run: |
+          $exe = 'C:\Program Files\SSHFS-Win\bin\sshfs-win.exe'
+          $marker = "$env:RUNNER_TEMP\pwned.txt"
+          foreach ($inst in @("[-oProxyCommand cmd.exe /c echo x>$marker]", '-oProxyCommand calc', 'alice@-host')) {
+            $out = & $exe svc "\sshfs\$inst" Y: $env:USERNAME 2>&1
+            Write-Host "$inst -> rc=$LASTEXITCODE $out"
+            if ($LASTEXITCODE -eq 0 -or "$out" -notmatch 'invalid') { throw "not rejected: $inst" }
+          }
+          if (Test-Path $marker) { throw "injected command ran" }
+          exit 0   # the rejected invocations above leave $LASTEXITCODE=1
+
+      - name: Launcher diagnostics
+        if: always()
+        run: |
+          Get-ChildItem C:\launcher-*.log -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "== $($_.Name)"; Get-Content $_ | Select-Object -Last 40 }
+          Write-Host "== WinFsp event log"
+          Get-WinEvent -LogName Application -MaxEvents 200 -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProviderName -like '*WinFsp*' } | Select-Object -First 15 |
+            ForEach-Object { Write-Host "$($_.TimeCreated) [$($_.Id)] $($_.Message)" }
+          Write-Host "== process start failures (Application Popup / Application Error)"
+          Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 26 } -MaxEvents 10 -ErrorAction SilentlyContinue |
+            ForEach-Object { Write-Host "$($_.TimeCreated) [System $($_.Id)] $($_.Message)" }
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1005, 1026 } -MaxEvents 10 -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -match 'sshfs|cygwin|winfsp' } |
+            ForEach-Object { Write-Host "$($_.TimeCreated) [Application $($_.Id)] $($_.Message)" }
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: mount-test-logs-${{ matrix.variant }}
+          path: ${{ runner.temp }}/*.log
+          if-no-files-found: ignore
+
+  release:
+    # Push a tag like v3.7.YYDDD to build and create a *draft* release for review.
+    # Only release builds that passed the mount tests.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, mount-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: sshfs-win-msi-x64
+          path: dist
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum *.msi > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" *.msi SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --draft --prerelease \
+            --title "SSHFS-Win $GITHUB_REF_NAME (unofficial build)" \
+            --notes "Unsigned community build from $GITHUB_SHA. Bundled components: see the build log's smoke-test step for sshfs/OpenSSH/OpenSSL versions."

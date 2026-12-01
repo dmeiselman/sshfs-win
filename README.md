@@ -5,6 +5,16 @@
     SSHFS-Win &middot; SSHFS for Windows
 </h1>
 
+> [!IMPORTANT]
+> **This is an unofficial fork** of [SSHFS-Win](https://github.com/winfsp/sshfs-win), maintained by
+> [@dmeiselman](https://github.com/dmeiselman). It is **not affiliated with or endorsed by** the SSHFS-Win
+> maintainer or Navimatics LLC. It carries bug fixes and modernization (sshfs 3.7.7, current OpenSSH,
+> host-key verification, keepalives, input validation, a fix for "access denied" on create) that are intended
+> to be offered upstream as pull requests. Builds from this fork are unsigned and are labelled
+> "unofficial build" in the installer. For official releases use the upstream project. Report problems with
+> this fork's builds [here](https://github.com/dmeiselman/sshfs-win/issues), not upstream.
+
+
 <p align="center">
     <b>Download</b><br>
     <a href="https://github.com/billziss-gh/sshfs-win/releases/latest">
@@ -116,8 +126,8 @@ The complete UNC syntax is as follows:
 - `PATH` is the remote path. This is interpreted as follows:
     - The `sshfs` prefix maps to `HOST:~REMUSER/PATH` on the SSHFS host (i.e. relative to `REMUSER`'s home directory).
     - The `sshfs.r` prefix maps to `HOST:/PATH` on the SSHFS host (i.e. relative to the `HOST`'s root directory).
-    - The `sshfs.k` prefix maps to `HOST:~REMUSER/PATH` and uses the ssh key in `%USERPROFILE%/.ssh/id_rsa` (where `%USERPROFILE%` is the home directory of the local Windows user). To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
-    - The `sshfs.kr` prefix maps to `HOST:/PATH` and uses the ssh key in `%USERPROFILE%/.ssh/id_rsa`. To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
+    - The `sshfs.k` prefix maps to `HOST:~REMUSER/PATH` and uses the ssh keys in `%USERPROFILE%/.ssh` (where `%USERPROFILE%` is the home directory of the local Windows user): the standard OpenSSH key files `id_rsa`, `id_ecdsa`, `id_ecdsa_sk`, `id_ed25519` and `id_ed25519_sk`, whichever exist. To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
+    - The `sshfs.kr` prefix maps to `HOST:/PATH` and uses the ssh keys in `%USERPROFILE%/.ssh` (where `%USERPROFILE%` is the home directory of the local Windows user): the standard OpenSSH key files `id_rsa`, `id_ecdsa`, `id_ecdsa_sk`, `id_ed25519` and `id_ed25519_sk`, whichever exist. To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
 - `LOCUSER` is the local Windows user (optional; `USERNAME` or `DOMAIN+USERNAME` format).
     - Please note that this functionality is rarely necessary with latest versions of WinFsp.
 
@@ -223,15 +233,35 @@ $ sh "$(cat /proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir | tr 
 FUSE for Cygwin installed.
 ```
 
+## Which account runs the mount
+
+Drives mapped with Explorer's "Map Network Drive" or `net use` are started by the WinFsp launcher. SSHFS-Win configures the launcher with `RunAs="."`, so `sshfs.exe` and `ssh.exe` run as **the user who mapped the drive**, not as `NT AUTHORITY\SYSTEM` (as earlier versions did). As a result ssh uses that user's `%USERPROFILE%\.ssh` (keys, `config`, `known_hosts`), mounts end when that user logs off, and a problem in the connection setup cannot run code as SYSTEM.
+
 ## Passing options to sshfs for mapped network drives
 
 When using mapped network drives created in Windows Explorer or using "net use", you can't directly pass options to sshfs. You can, however, pass them via a registry patch. When you then map a network drive or use "net use", the options are automatically passed in the background. Registry patches for common issues below are provided and serve as an example.
 
-## Preventing timeouts
+## Host key verification
 
-A connection will timeout after some minutes when nothing is transferred. To prevent this, pass e.g. "-o ServerAliveInterval=30" as SSHFS_OPTIONS. A keep-alive request is sent every 30 seconds.
+SSHFS-Win verifies the identity of the server using SSH host keys. The first time you connect to a server its host key is recorded in `%USERPROFILE%\.ssh\known_hosts`; later connections are refused if the server presents a different key, which protects against man-in-the-middle attacks. (Earlier versions of SSHFS-Win did not verify host keys at all.)
 
-Map network drive or "net use": Use the provided "ServerAliveInterval.reg" registry patch.
+If a server's key changes legitimately (e.g. it was reinstalled), remove its old entry:
+
+```
+ssh-keygen -R HOST -f "%USERPROFILE%\.ssh\known_hosts"
+```
+
+Behavior can be changed per class (`sshfs`, `sshfs.r`, `sshfs.k`, `sshfs.kr`) with the DWORD registry value `HostKeyChecking` under `HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\WinFsp\Services\CLASS`:
+
+- `1` (default when absent): trust a server on first connection, refuse changed keys.
+- `2`: refuse servers that are not already in `known_hosts`.
+- `0`: do not verify host keys (previous behavior; not recommended).
+
+## Keepalives and reconnecting
+
+SSHFS-Win sends SSH keepalives by default (`ServerAliveInterval=15,ServerAliveCountMax=3`), so a dead connection (e.g. after sleep or a network change) is detected within about 45 seconds instead of hanging. To use different values pass your own, e.g. `-o ServerAliveInterval=30` as SSHFS_OPTIONS, or for "Map network drive"/"net use" apply the provided `ServerAliveInterval.reg` registry patch; your values then replace the defaults.
+
+For key-based classes (`sshfs.k`, `sshfs.kr`) SSHFS-Win also passes `-o reconnect`, so the drive reconnects after the connection drops. It is not enabled for password-based classes, which cannot re-supply the password. To disable it set the DWORD registry value `Reconnect` to `0` under `HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\WinFsp\Services\CLASS`.
 
 ## Setting looser permissions for new files and directories
 
@@ -254,6 +284,7 @@ This is a simple project:
 In order to build SSHFS-Win you will need Cygwin and the following Cygwin packages:
 
 - gcc-core
+- mingw64-x86_64-gcc-core (or mingw64-i686-gcc-core for x86 builds)
 - git
 - libglib2.0-devel
 - make
