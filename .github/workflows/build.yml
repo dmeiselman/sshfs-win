@@ -254,7 +254,7 @@ jobs:
           $base = 'HKLM:\SOFTWARE\WOW6432Node\WinFsp\Services'
           $sw = 'C:\Program Files\SSHFS-Win\bin\sshfs-win.exe'
           $probes = @(
-            @{ Name='probe-cmd-user'; Exe='C:\Windows\System32\cmd.exe'; Cmd='/c whoami'; RunAs='.' },
+            @{ Name='probe-cmd-user'; Exe='C:\Windows\System32\cmd.exe'; Cmd='/c whoami 1>&2'; RunAs='.' },
             @{ Name='probe-cyg-user'; Exe=$sw; Cmd=''; RunAs='.' },
             @{ Name='probe-cyg-system'; Exe=$sw; Cmd=''; RunAs=$null }
           )
