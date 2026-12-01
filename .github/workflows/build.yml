@@ -256,12 +256,6 @@ jobs:
           }
           exit 0
 
-      - name: Capture launcher stderr (diagnostics)
-        run: |
-          foreach ($c in 'sshfs','sshfs.r','sshfs.k','sshfs.kr') {
-            Set-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\WinFsp\Services\$c" Stderr "C:\launcher-$c.log"
-          }
-
       - name: Mount test (net use, via WinFsp launcher)
         env:
           # RunAs=".": the launcher must start sshfs as the user who ran net use, not SYSTEM.
