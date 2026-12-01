@@ -91,6 +91,8 @@ $(Status)/sshfs-win: $(Status)/root sshfs-win.c sshfs-win-svc.c
 	# Native (non-Cygwin) starter used by the WinFsp launcher; see sshfs-win-svc.c.
 	$(MingwCC) -O2 -Wall -municode -mwindows -o $(RootDir)/bin/sshfs-win-svc.exe sshfs-win-svc.c
 	$(MingwStrip) $(RootDir)/bin/sshfs-win-svc.exe
+	$(MingwCC) -O2 -Wall -municode -mwindows -DSSHFS_WIN_SVC_HIDDEN_CONSOLE -o $(RootDir)/bin/sshfs-win-svc-hidden.exe sshfs-win-svc.c
+	$(MingwStrip) $(RootDir)/bin/sshfs-win-svc-hidden.exe
 	touch $(Status)/sshfs-win
 
 $(Status)/root: $(Status)/make

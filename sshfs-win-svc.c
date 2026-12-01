@@ -34,17 +34,12 @@
 #include <windows.h>
 #include <wchar.h>
 
-static int valid_handle(HANDLE h)
-{
-    return 0 != h && INVALID_HANDLE_VALUE != h;
-}
-
 int WINAPI wWinMain(HINSTANCE Instance, HINSTANCE PrevInstance, PWSTR CmdArgs, int ShowCmd)
 {
     static const WCHAR target[] = L"sshfs-win.exe";
     WCHAR exe[MAX_PATH], *slash, *cmdline;
     size_t size;
-    DWORD n, code = 1;
+    DWORD n, flags, code = 1;
     HANDLE job;
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
     STARTUPINFOW si;
@@ -81,16 +76,26 @@ int WINAPI wWinMain(HINSTANCE Instance, HINSTANCE PrevInstance, PWSTR CmdArgs, i
         }
     }
 
+    /*
+     * Do NOT pass std handles (STARTF_USESTDHANDLES): sshfs-win must see the
+     * console's own handles. With non-console std handles (e.g. the launcher's
+     * Stderr file) Cygwin treats the process as console-less, creates its own
+     * hidden console (conhost -ForceV1) and sshfs's socketpair to ssh breaks.
+     */
     memset(&si, 0, sizeof si);
     si.cb = sizeof si;
-    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
-    si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
-    si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
-    if (valid_handle(si.hStdInput) || valid_handle(si.hStdOutput) || valid_handle(si.hStdError))
-        si.dwFlags = STARTF_USESTDHANDLES;
+#if defined(SSHFS_WIN_SVC_HIDDEN_CONSOLE)
+    /* a new console whose window is hidden */
+    si.dwFlags = STARTF_USESHOWWINDOW;
+    si.wShowWindow = SW_HIDE;
+    flags = CREATE_NEW_CONSOLE;
+#else
+    /* a console without a window at all */
+    flags = CREATE_NO_WINDOW;
+#endif
 
-    if (!CreateProcessW(exe, cmdline, 0, 0, TRUE,
-        CREATE_NO_WINDOW | CREATE_SUSPENDED, 0, 0, &si, &pi))
+    if (!CreateProcessW(exe, cmdline, 0, 0, FALSE,
+        flags | CREATE_SUSPENDED, 0, 0, &si, &pi))
         return 1;
 
     if (0 != job)
