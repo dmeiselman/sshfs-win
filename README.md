@@ -227,6 +227,22 @@ FUSE for Cygwin installed.
 
 When using mapped network drives created in Windows Explorer or using "net use", you can't directly pass options to sshfs. You can, however, pass them via a registry patch. When you then map a network drive or use "net use", the options are automatically passed in the background. Registry patches for common issues below are provided and serve as an example.
 
+## Host key verification
+
+SSHFS-Win verifies the identity of the server using SSH host keys. The first time you connect to a server its host key is recorded in `%USERPROFILE%\.ssh\known_hosts`; later connections are refused if the server presents a different key, which protects against man-in-the-middle attacks. (Earlier versions of SSHFS-Win did not verify host keys at all.)
+
+If a server's key changes legitimately (e.g. it was reinstalled), remove its old entry:
+
+```
+ssh-keygen -R HOST -f "%USERPROFILE%\.ssh\known_hosts"
+```
+
+Behavior can be changed per class (`sshfs`, `sshfs.r`, `sshfs.k`, `sshfs.kr`) with the DWORD registry value `HostKeyChecking` under `HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\WinFsp\Services\CLASS`:
+
+- `1` (default when absent): trust a server on first connection, refuse changed keys.
+- `2`: refuse servers that are not already in `known_hosts`.
+- `0`: do not verify host keys (previous behavior; not recommended).
+
 ## Preventing timeouts
 
 A connection will timeout after some minutes when nothing is transferred. To prevent this, pass e.g. "-o ServerAliveInterval=30" as SSHFS_OPTIONS. A keep-alive request is sent every 30 seconds.

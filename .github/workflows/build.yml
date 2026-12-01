@@ -201,6 +201,24 @@ jobs:
       - name: Mount test (net use, via WinFsp launcher)
         run: ./.github/scripts/mount-test.ps1 -Mode netuse -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
 
+      - name: Changed host key is refused
+        run: |
+          $kh = Join-Path $env:USERPROFILE '.ssh\known_hosts'
+          if (-not (Select-String -Path $kh -Pattern '^localhost ' -Quiet)) { throw "localhost was not recorded in $kh" }
+          Copy-Item $kh "$kh.bak"
+          # Replace the recorded localhost key(s) with an unrelated ed25519 key.
+          $bogus = "$env:RUNNER_TEMP\bogus"
+          cmd /c "`"$env:SSH_BIN\ssh-keygen.exe`" -q -t ed25519 -N `"`" -f `"$bogus`""
+          $pub = (Get-Content "$bogus.pub").Split(' ')
+          (Get-Content $kh | Where-Object { $_ -notmatch '^localhost ' }) + "localhost $($pub[0]) $($pub[1])" | Set-Content $kh
+          $failed = $false
+          try { ./.github/scripts/mount-test.ps1 -Mode direct -Drive X: } catch {
+            if ("$_" -notmatch 'did not appear') { throw "unexpected failure (not a host key refusal): $_" }
+            $failed = $true; Write-Host "mount refused as expected: $_"
+          }
+          Move-Item -Force "$kh.bak" $kh
+          if (-not $failed) { throw "mount succeeded despite a changed host key" }
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v5
