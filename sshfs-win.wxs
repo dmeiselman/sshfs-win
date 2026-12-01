@@ -97,6 +97,10 @@
                             Name="JobControl"
                             Value="1" />
                         <RegistryValue
+                            Type="string"
+                            Name="RunAs"
+                            Value="." />
+                        <RegistryValue
                             Type="integer"
                             Name="Credentials"
                             Value="1" />
@@ -126,6 +130,10 @@
                             Type="integer"
                             Name="JobControl"
                             Value="1" />
+                        <RegistryValue
+                            Type="string"
+                            Name="RunAs"
+                            Value="." />
                         <RegistryValue
                             Type="integer"
                             Name="Credentials"
@@ -161,6 +169,10 @@
                             Name="JobControl"
                             Value="1" />
                         <RegistryValue
+                            Type="string"
+                            Name="RunAs"
+                            Value="." />
+                        <RegistryValue
                             Type="integer"
                             Name="Credentials"
                             Value="0" />
@@ -190,6 +202,10 @@
                             Type="integer"
                             Name="JobControl"
                             Value="1" />
+                        <RegistryValue
+                            Type="string"
+                            Name="RunAs"
+                            Value="." />
                         <RegistryValue
                             Type="integer"
                             Name="Credentials"

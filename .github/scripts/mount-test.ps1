@@ -68,6 +68,16 @@ if (-not (Wait-Drive 45)) {
     throw "drive $Drive did not appear"
 }
 Write-Host "mounted"
+# Which account serves the mount? (net use goes through the WinFsp launcher.)
+$owners = @(Get-CimInstance Win32_Process -Filter "Name='sshfs.exe'" | ForEach-Object {
+    $o = Invoke-CimMethod -InputObject $_ -MethodName GetOwner
+    if ($o.User) { "$($o.Domain)\$($o.User)" } else { 'unknown' } } | Sort-Object -Unique)
+Write-Host "sshfs.exe runs as: $($owners -join ', ')"
+if ($env:SSHFS_TEST_EXPECT_USER_OWNER -and $Mode -eq 'netuse') {
+    # RunAs=".": every sshfs.exe serving the mount must belong to the user who mounted it.
+    $bad = @($owners | Where-Object { ($_ -split '\\')[-1] -ne $env:USERNAME })
+    if ($owners.Count -eq 0 -or $bad.Count) { throw "sshfs.exe runs as '$($owners -join ', ')', expected $env:USERNAME" }
+}
 if ($ExpectFile) {
     if (-not (Test-Path "$Drive\$ExpectFile")) {
         Get-ChildItem "$Drive\" | Select-Object -First 20 | Out-String | Write-Host

@@ -207,6 +207,9 @@ jobs:
           }
 
       - name: Mount test (net use, via WinFsp launcher)
+        env:
+          # RunAs=".": the launcher must start sshfs as the user who ran net use, not SYSTEM.
+          SSHFS_TEST_EXPECT_USER_OWNER: ${{ matrix.variant == 'build' && '1' || '' }}
         run: ./.github/scripts/mount-test.ps1 -Mode netuse -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
 
       - name: Changed host key is refused

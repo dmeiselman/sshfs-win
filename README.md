@@ -223,6 +223,10 @@ $ sh "$(cat /proc/registry32/HKEY_LOCAL_MACHINE/SOFTWARE/WinFsp/InstallDir | tr 
 FUSE for Cygwin installed.
 ```
 
+## Which account runs the mount
+
+Drives mapped with Explorer's "Map Network Drive" or `net use` are started by the WinFsp launcher. SSHFS-Win configures the launcher with `RunAs="."`, so `sshfs.exe` and `ssh.exe` run as **the user who mapped the drive**, not as `NT AUTHORITY\SYSTEM` (as earlier versions did). As a result ssh uses that user's `%USERPROFILE%\.ssh` (keys, `config`, `known_hosts`), mounts end when that user logs off, and a problem in the connection setup cannot run code as SYSTEM.
+
 ## Passing options to sshfs for mapped network drives
 
 When using mapped network drives created in Windows Explorer or using "net use", you can't directly pass options to sshfs. You can, however, pass them via a registry patch. When you then map a network drive or use "net use", the options are automatically passed in the background. Registry patches for common issues below are provided and serve as an example.
