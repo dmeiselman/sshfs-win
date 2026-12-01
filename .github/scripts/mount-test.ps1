@@ -173,7 +173,10 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "git init exited $LASTEXITCODE`n$out" }
     }
     Check 'mkdir on existing dir reports exists (issue #472)' -Probe {
-        try { [IO.Directory]::CreateDirectory($root) | Out-Null } catch { throw "CreateDirectory on existing dir: $($_.Exception.Message)" }
+        # Win32 CreateDirectory must fail with ERROR_ALREADY_EXISTS, not ACCESS_DENIED.
+        # (.NET's Directory.CreateDirectory hides the error, so use cmd's mkdir.)
+        $out = cmd /c "mkdir `"$root`"" 2>&1 | Out-String
+        if ($out -notmatch 'already exists') { throw "second mkdir: $($out.Trim())" }
     }
     Check 'recursive delete' { Remove-Item $root -Recurse -Force; if (Test-Path $root) { throw 'still present' } }
 } finally {
