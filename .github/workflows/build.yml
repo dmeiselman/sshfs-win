@@ -300,12 +300,40 @@ jobs:
       # and waits for "OK"/"KO" on its stdout. A starter that does not pass those pipes
       # through hangs net use forever (the harness times out after 90 s).
       - name: Mount test, password class (\\sshfs, via net use)
+        # Also on the official release (as SYSTEM, no starter): it shows the test itself works.
+        if: ${{ !cancelled() }}
         env:
           SSHFS_TEST_EXPECT_USER_OWNER: ${{ matrix.variant == 'build' && '1' || '' }}
         run: |
           $pw = 'Pw-' + [guid]::NewGuid().ToString('N').Substring(0, 16) + '!a1'
           New-LocalUser -Name sshpwtest -Password (ConvertTo-SecureString $pw -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+          Add-LocalGroupMember -Group Users -Member sshpwtest
+          # Diagnostic: can this account log in at all? sshfs-win directly (no launcher, no
+          # starter), password on stdin; sshfs answers OK/KO on stdout (patches/00-passwd).
+          $installDir = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\SSHFS-Win' -ErrorAction SilentlyContinue).InstallDir
+          if (-not $installDir) { $installDir = 'C:\Program Files\SSHFS-Win\' }
+          $psi = [Diagnostics.ProcessStartInfo]::new((Join-Path $installDir 'bin\sshfs-win.exe'),
+            "svc \sshfs\sshpwtest@localhost V: $env:USERNAME -odebug,sshfs_debug")
+          $psi.UseShellExecute = $false; $psi.RedirectStandardInput = $true
+          $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+          $d = [Diagnostics.Process]::Start($psi)
+          $errTask = $d.StandardError.ReadToEndAsync()
+          $d.StandardInput.Write("$pw`n"); $d.StandardInput.Close()
+          $ans = $d.StandardOutput.ReadLineAsync()
+          $null = $ans.Wait(30000)
+          Write-Host "direct login answer: '$(if ($ans.IsCompleted) { $ans.Result } else { '(none within 30 s)' })'"
+          $d | Stop-Process -Force -ErrorAction SilentlyContinue
+          Get-Process sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
+          $null = $errTask.Wait(5000)
+          if ($errTask.IsCompleted) { $errTask.Result -split "`n" | Select-String -Pattern 'auth|denied|password|Permission' | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" } }
+          try {
           ./.github/scripts/mount-test.ps1 -Mode netuse -Class sshfs -User sshpwtest -Password $pw -Drive 'U:' -Label pw -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
+          } catch {
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
+              Where-Object { $_.ProviderName -like 'WinFsp*' } | Select-Object -First 15 |
+              ForEach-Object { Write-Host "event: $($_.TimeCreated.ToString('HH:mm:ss')) $($_.ProviderName): $($_.Message)" }
+            throw
+          }
           # A wrong password must be refused ("KO"), promptly: not hang, not mount.
           $out = Join-Path $env:RUNNER_TEMP 'netuse-badpw.out'
           $t = [Diagnostics.Stopwatch]::StartNew()
