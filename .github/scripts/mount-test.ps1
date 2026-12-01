@@ -41,6 +41,14 @@ function Wait-Drive([int]$Seconds) {
     return $false
 }
 
+# Free the letter if it holds a leftover SSHFS mapping (e.g. a remembered `net use`
+# from an earlier run or another user); refuse anything else.
+$mapping = Get-CimInstance Win32_NetworkConnection -ErrorAction SilentlyContinue |
+    Where-Object { $_.LocalName -eq $Drive }
+if ($mapping -and $mapping.RemoteName -like '\\sshfs*') {
+    Write-Host "removing leftover mapping $Drive -> $($mapping.RemoteName)"
+    net use $Drive /delete /y 2>&1 | Write-Host
+}
 if (Test-Path "$Drive\") { throw "drive $Drive is already in use (stale mount from an earlier test?)" }
 $before = @(Get-Process sshfs -ErrorAction SilentlyContinue | ForEach-Object Id)
 Write-Host "== mounting $unc on $Drive ($Mode)"
