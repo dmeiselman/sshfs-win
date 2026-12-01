@@ -206,6 +206,12 @@ jobs:
             throw
           }
 
+      - name: Capture launcher stderr (diagnostics)
+        run: |
+          foreach ($c in 'sshfs','sshfs.r','sshfs.k','sshfs.kr') {
+            Set-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\WinFsp\Services\$c" Stderr "C:\launcher-$c.log"
+          }
+
       - name: Mount test (net use, via WinFsp launcher)
         env:
           # RunAs=".": the launcher must start sshfs as the user who ran net use, not SYSTEM.
@@ -241,6 +247,15 @@ jobs:
           }
           if (Test-Path $marker) { throw "injected command ran" }
           exit 0   # the rejected invocations above leave $LASTEXITCODE=1
+
+      - name: Launcher diagnostics
+        if: always()
+        run: |
+          Get-ChildItem C:\launcher-*.log -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "== $($_.Name)"; Get-Content $_ | Select-Object -Last 40 }
+          Write-Host "== WinFsp event log"
+          Get-WinEvent -LogName Application -MaxEvents 200 -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProviderName -like '*WinFsp*' } | Select-Object -First 15 |
+            ForEach-Object { Write-Host "$($_.TimeCreated) [$($_.Id)] $($_.Message)" }
 
       - name: Upload logs
         if: always()
