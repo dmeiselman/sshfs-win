@@ -235,6 +235,24 @@ jobs:
             $out = "C:\$($p.Name).txt"
             if (Test-Path $out) { Write-Host "-- output file:"; Get-Content $out | Write-Host } else { Write-Host "-- no output file" }
           }
+          # The launcher executable as SYSTEM (no RunAs) with stderr + sshfs debug captured:
+          # Stderr capture works without RunAs, so this shows why a launch fails.
+          $sk0 = Get-ItemProperty "$base\sshfs.k"
+          $k = "$base\probe-svc-system"
+          New-Item $k -Force | Out-Null
+          Set-ItemProperty $k Executable $sk0.Executable
+          Set-ItemProperty $k CommandLine 'svc %1 %2 %U -odebug,sshfs_debug'
+          Set-ItemProperty $k Security 'D:P(A;;RPWPLC;;;WD)'
+          Set-ItemProperty $k Stderr 'C:\probe-svc-system.log'
+          New-ItemProperty $k JobControl -Value 1 -PropertyType DWord -Force | Out-Null
+          Write-Host "== probe-svc-system: $($sk0.Executable) as SYSTEM"
+          & $lc start probe-svc-system "$env:USERNAME@localhost" "\probe-svc-system\$env:USERNAME@localhost" 'P:' 2>&1 | Write-Host
+          $ok = $false; for ($i = 0; $i -lt 20 -and -not $ok; $i++) { Start-Sleep 1; $ok = Test-Path 'P:\' }
+          Write-Host "-- drive P: appeared: $ok"
+          if (Test-Path C:\probe-svc-system.log) { Write-Host "-- stderr:"; Get-Content C:\probe-svc-system.log | Select-Object -First 40 | Write-Host }
+          & $lc stop probe-svc-system "$env:USERNAME@localhost" 2>&1 | Out-Null
+          Get-Process sshfs-win, sshfs-win-svc, sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
+
           # Real sshfs-win under RunAs=".", with and without the %U (DOMAIN\user) argument.
           $sk = Get-ItemProperty "$base\sshfs.k"
           foreach ($v in @(@{ Name='probe-svc-noU'; Cmd='svc %1 %2'; Drive='R:' }, @{ Name='probe-svc-withU'; Cmd='svc %1 %2 %U'; Drive='Q:' }, @{ Name='probe-svc-withU-again'; Cmd='svc %1 %2 %U'; Drive='S:' })) {
