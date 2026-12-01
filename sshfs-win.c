@@ -24,6 +24,8 @@
 
 static char *sshfs = "/usr/bin/sshfs.exe";
 
+#define CYGWIN_SYSTEM_UID 18    /* Cygwin's uid for NT AUTHORITY\SYSTEM (S-1-5-18) */
+
 #if 0
 #define execve pr_execv
 static void pr_execv(const char *path, char *argv[], ...)
@@ -379,15 +381,25 @@ static int do_svc(int argc, char *argv[])
     }
 
     snprintf(idmap, sizeof idmap, "-ouid=-1,gid=-1");
-    if (0 != locuser)
+    if (CYGWIN_SYSTEM_UID != getuid())
+    {
+        /*
+         * Not running as SYSTEM: the WinFsp launcher (RunAs=".") or the user started us
+         * as the mounting user, so that account is the local user. Look it up by uid.
+         * Looking up %U by name ("MACHINE+user") spins inside Cygwin in this context
+         * (user token in session 0) and the mount never starts.
+         */
+        passwd = getpwuid(getuid());
+    }
+    else if (0 != locuser)
     {
         /* get uid/gid from local user name */
         passwd = getpwnam(locuser);
         if (0 == passwd && 0 != locuser_nodom)
             passwd = getpwnam(locuser_nodom);
-        if (0 != passwd)
-            snprintf(idmap, sizeof idmap, "-ouid=%d,gid=%d", passwd->pw_uid, passwd->pw_gid);
     }
+    if (0 != passwd)
+        snprintf(idmap, sizeof idmap, "-ouid=%d,gid=%d", passwd->pw_uid, passwd->pw_gid);
 
     if (1 == reg_get(cls, "Credentials"))
         snprintf(authmeth, sizeof authmeth,
