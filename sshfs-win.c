@@ -22,6 +22,13 @@
 
 static char *sshfs = "/usr/bin/sshfs.exe";
 
+/* OpenSSH's default identity files, in the order ssh tries them (see ssh_config(5)). */
+static const char *identity_files[] =
+{
+    "id_rsa", "id_ecdsa", "id_ecdsa_sk", "id_ed25519", "id_ed25519_sk",
+};
+#define IDENTITY_FILE_COUNT (sizeof identity_files / sizeof identity_files[0])
+
 #if 0
 #define execve pr_execv
 static void pr_execv(const char *path, char *argv[], ...)
@@ -198,7 +205,7 @@ static int do_svc(int argc, char *argv[])
         usage();
 
     struct passwd *passwd = 0;
-    char idmap[64], authmeth[64 + 1024], volpfx[256], portopt[256], remote[256];
+    char idmap[64], authmeth[64 + IDENTITY_FILE_COUNT * (1024 + 48)], volpfx[256], portopt[256], remote[256];
     char escaped[1024];
     char *cls, *locuser, *locuser_nodom, *userhost, *port, *root, *path, *p;
 
@@ -308,9 +315,18 @@ static int do_svc(int argc, char *argv[])
             "-opassword_stdin,password_stdout");
     else if (0 != passwd)
     {
+        /*
+         * Offer the same default key files as OpenSSH (in OpenSSH's order), not just
+         * id_rsa (#210, #264). ssh skips the ones that do not exist. They are named
+         * explicitly because ssh's own defaults use the home of the process user,
+         * which is not the mounting user when the launcher runs us as SYSTEM.
+         */
+        size_t len, i;
         opt_escape(passwd->pw_dir, escaped, sizeof escaped);
-        snprintf(authmeth, sizeof authmeth,
-            "-oPreferredAuthentications=publickey,IdentityFile=\"%s/.ssh/id_rsa\"", escaped);
+        len = snprintf(authmeth, sizeof authmeth, "-oPreferredAuthentications=publickey");
+        for (i = 0; IDENTITY_FILE_COUNT > i && sizeof authmeth > len; i++)
+            len += snprintf(authmeth + len, sizeof authmeth - len,
+                ",IdentityFile=\"%s/.ssh/%s\"", escaped, identity_files[i]);
     }
     else
         snprintf(authmeth, sizeof authmeth,
