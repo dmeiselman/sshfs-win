@@ -1,0 +1,26 @@
+# Publish an existing draft release (created by build.yml's release job) as a prerelease,
+# without rebuilding, so the published MSI is exactly the one CI tested.
+# Trigger: push a branch named publish-release/<tag>, e.g. publish-release/v2026.1-rc1.
+# (Tags and release edits can't be pushed from every environment; branch pushes can.)
+name: publish-release
+
+on:
+  push:
+    branches: ['publish-release/v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the draft as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME#publish-release/}"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$TAG\" and .draft) | .id" | head -1)
+          [ -n "$id" ] || { echo "no draft release for $TAG"; exit 1; }
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false -F prerelease=true \
+            --jq '"published: \(.html_url)", (.assets[] | .browser_download_url)'
