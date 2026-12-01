@@ -255,8 +255,8 @@ jobs:
           $sw = 'C:\Program Files\SSHFS-Win\bin\sshfs-win.exe'
           $probes = @(
             @{ Name='probe-cmd-user'; Exe='C:\Windows\System32\cmd.exe'; Cmd='/c whoami 1>&2'; RunAs='.' },
-            @{ Name='probe-cyg-user'; Exe=$sw; Cmd=''; RunAs='.' },
-            @{ Name='probe-cyg-system'; Exe=$sw; Cmd=''; RunAs=$null }
+            @{ Name='probe-cyg-user'; Exe='C:\cygwin\bin\bash.exe'; Cmd='-c "id > /cygdrive/c/probe-cyg-user.txt 2>&1"'; RunAs='.' },
+            @{ Name='probe-cyg-system'; Exe='C:\cygwin\bin\bash.exe'; Cmd='-c "id > /cygdrive/c/probe-cyg-system.txt 2>&1"'; RunAs=$null }
           )
           foreach ($p in $probes) {
             $k = "$base\$($p.Name)"
@@ -276,6 +276,8 @@ jobs:
             $log = "C:\$($p.Name).log"
             if (Test-Path $log) { Write-Host "-- stderr ($((Get-Item $log).Length) bytes):"; Get-Content $log | Select-Object -First 5 | Write-Host }
             else { Write-Host "-- no stderr file" }
+            $out = "C:\$($p.Name).txt"
+            if (Test-Path $out) { Write-Host "-- output file:"; Get-Content $out | Write-Host } else { Write-Host "-- no output file" }
           }
           exit 0
 
