@@ -296,6 +296,27 @@ jobs:
           SSHFS_TEST_EXPECT_USER_OWNER: ${{ matrix.variant == 'build' && '1' || '' }}
         run: ./.github/scripts/mount-test.ps1 -Mode netuse -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
 
+      # Password classes (Credentials=1): the launcher writes the password to sshfs's stdin
+      # and waits for "OK"/"KO" on its stdout. A starter that does not pass those pipes
+      # through hangs net use forever (the harness times out after 90 s).
+      - name: Mount test, password class (\\sshfs, via net use)
+        env:
+          SSHFS_TEST_EXPECT_USER_OWNER: ${{ matrix.variant == 'build' && '1' || '' }}
+        run: |
+          $pw = 'Pw-' + [guid]::NewGuid().ToString('N').Substring(0, 16) + '!a1'
+          New-LocalUser -Name sshpwtest -Password (ConvertTo-SecureString $pw -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+          ./.github/scripts/mount-test.ps1 -Mode netuse -Class sshfs -User sshpwtest -Password $pw -Drive 'U:' -Label pw -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
+          # A wrong password must be refused ("KO"), promptly: not hang, not mount.
+          $out = Join-Path $env:RUNNER_TEMP 'netuse-badpw.out'
+          $t = [Diagnostics.Stopwatch]::StartNew()
+          $nu = Start-Process net -ArgumentList @('use', 'T:', '\\sshfs\sshpwtest@localhost', 'wrong-password', '/user:sshpwtest') `
+            -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+          if (-not $nu.WaitForExit(90000)) { $nu | Stop-Process -Force; throw 'net use with a wrong password hung' }
+          Get-Content $out, "$out.err" -ErrorAction SilentlyContinue | Write-Host
+          Write-Host "wrong password: exit $($nu.ExitCode) after $([int]$t.Elapsed.TotalSeconds) s"
+          if ($nu.ExitCode -eq 0) { net use T: /delete /y | Out-Null; throw 'a wrong password mounted' }
+          exit 0
+
       - name: sshfs.k works with an ed25519-only key (#210)
         if: matrix.variant == 'build'
         run: |

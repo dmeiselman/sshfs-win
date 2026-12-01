@@ -1,4 +1,4 @@
-# Mounts \\sshfs.k\<user>@<host> with an installed SSHFS-Win and exercises file operations.
+# Mounts \\sshfs.k\<user>@<host> (or another -Class) with an installed SSHFS-Win and exercises file operations.
 # Core checks must pass; "probe" checks track known upstream issues and only report.
 #
 #   mount-test.ps1 [-Mode direct|netuse] [-Drive Z:] [-RemoteHost localhost] [-User $env:USERNAME]
@@ -14,6 +14,8 @@ param(
     [string]$Label = '',
     [string]$ExpectFile = '',     # file that must be visible in the mounted root (proves which server we reached)
     [string[]]$KnownFailures = @(), # check names expected to fail with this server (reported, not counted)
+    [ValidateSet('sshfs', 'sshfs.r', 'sshfs.k', 'sshfs.kr')] [string]$Class = 'sshfs.k',
+    [string]$Password = '',       # netuse only: password for the password classes (sshfs, sshfs.r)
     [switch]$NoRemoteUser,        # \\sshfs.k\HOST form (needed with -o directport, which resolves the whole name)
     [string]$LogDir = $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() })
 )
@@ -28,7 +30,7 @@ if (-not $installDir) { $installDir = 'C:\Program Files\SSHFS-Win\' }
 $sshfsWin = Join-Path $installDir 'bin\sshfs-win.exe'
 if (-not (Test-Path $sshfsWin)) { throw "sshfs-win.exe not found at $sshfsWin" }
 
-$unc = if ($NoRemoteUser) { "\\sshfs.k\$RemoteHost" } else { "\\sshfs.k\$User@$RemoteHost" }
+$unc = if ($NoRemoteUser) { "\\$Class\$RemoteHost" } else { "\\$Class\$User@$RemoteHost" }
 $stderrLog = Join-Path $LogDir "sshfs-$Mode$Label.stderr.log"
 $proc = $null
 
@@ -60,8 +62,18 @@ if ($Mode -eq 'direct') {
     $proc = Start-Process $sshfsWin -ArgumentList $svcArgs `
         -RedirectStandardError $stderrLog -RedirectStandardOutput "$stderrLog.out" -PassThru -WindowStyle Hidden
 } else {
-    net use $Drive $unc 2>&1 | Write-Host
-    if ($LASTEXITCODE -ne 0) { throw "net use failed with $LASTEXITCODE" }
+    # With a timeout: a broken launcher handshake (e.g. the password protocol) blocks
+    # net use forever instead of failing.
+    $nuArgs = @('use', $Drive, $unc)
+    if ($Password) { $nuArgs += @($Password, "/user:$User") }
+    $nuOut = Join-Path $LogDir "netuse$Label.out"
+    $nu = Start-Process net -ArgumentList $nuArgs -PassThru -NoNewWindow -RedirectStandardOutput $nuOut -RedirectStandardError "$nuOut.err"
+    if (-not $nu.WaitForExit(90000)) {
+        $nu | Stop-Process -Force
+        throw "net use did not return within 90 s (launcher handshake hung)"
+    }
+    Get-Content $nuOut, "$nuOut.err" -ErrorAction SilentlyContinue | Write-Host
+    if ($nu.ExitCode -ne 0) { throw "net use failed with $($nu.ExitCode)" }
 }
 if (-not (Wait-Drive 45)) {
     if (Test-Path $stderrLog) { Get-Content $stderrLog | Write-Host }
