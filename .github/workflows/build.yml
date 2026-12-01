@@ -364,15 +364,91 @@ jobs:
           path: ${{ runner.temp }}/*.log
           if-no-files-found: ignore
 
+
+  upgrade-test:
+    # #360: installing over the last official release must upgrade in place (one
+    # installed product, the new launcher configuration, working mounts), and
+    # uninstalling must leave nothing behind.
+    needs: build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OFFICIAL_TAG: v3.7.21011
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: sshfs-win-msi-x64
+          path: msi
+
+      - name: Install WinFsp and the official release
+        run: |
+          gh release download --repo winfsp/winfsp --pattern 'winfsp-*.msi' --dir $env:RUNNER_TEMP
+          gh release download $env:OFFICIAL_TAG --repo winfsp/sshfs-win --pattern '*-x64.msi' --dir old
+          foreach ($m in @((Get-ChildItem "$env:RUNNER_TEMP\winfsp-*.msi")[0], (Get-ChildItem old\*.msi)[0])) {
+            Write-Host "Installing $($m.Name)"
+            $log = "$env:RUNNER_TEMP\$($m.BaseName).log"
+            $p = Start-Process msiexec -Wait -PassThru -ArgumentList @('/i', "`"$($m.FullName)`"", '/qn', '/norestart', '/l*v', "`"$log`"")
+            if ($p.ExitCode -ne 0) { Get-Content $log -Tail 50; exit $p.ExitCode }
+          }
+
+      - name: Upgrade in place to this build
+        run: |
+          function Installed { @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+            Where-Object { $_.DisplayName -like 'SSHFS-Win*' }) }
+          Installed | ForEach-Object { Write-Host "before: $($_.DisplayName) $($_.DisplayVersion)" }
+          if ((Installed).Count -ne 1) { throw 'official release not installed' }
+          $m = (Get-ChildItem msi\*.msi)[0]
+          $want = [regex]::Match($m.Name, '\d+\.\d+\.\d+').Value
+          $log = "$env:RUNNER_TEMP\upgrade.log"
+          $p = Start-Process msiexec -Wait -PassThru -ArgumentList @('/i', "`"$($m.FullName)`"", '/qn', '/norestart', '/l*v', "`"$log`"")
+          Write-Host "msiexec exit code: $($p.ExitCode)"
+          if ($p.ExitCode -notin 0, 3010) { Get-Content $log -Tail 80; exit $p.ExitCode }
+          $after = Installed
+          $after | ForEach-Object { Write-Host "after: $($_.DisplayName) $($_.DisplayVersion)" }
+          if ($after.Count -ne 1) { throw "expected one installed SSHFS-Win, found $($after.Count)" }
+          if ($after[0].DisplayVersion -ne $want) { throw "installed version $($after[0].DisplayVersion), expected $want" }
+          $k = Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\WinFsp\Services\sshfs.k'
+          Write-Host "sshfs.k: Executable=$($k.Executable) RunAs=$($k.RunAs)"
+          if ($k.Executable -notlike '*sshfs-win-svc.exe' -or $k.RunAs -ne '.') { throw 'launcher configuration was not upgraded' }
+          exit 0
+
+      - name: Set up local SSH server
+        run: ./.github/scripts/setup-sshd.ps1
+
+      - name: Mount test after upgrade (net use)
+        run: ./.github/scripts/mount-test.ps1 -Mode netuse -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
+
+      - name: Uninstall leaves nothing behind
+        run: |
+          $e = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -like 'SSHFS-Win*' }
+          $p = Start-Process msiexec -Wait -PassThru -ArgumentList @('/x', $e.PSChildName, '/qn', '/norestart')
+          if ($p.ExitCode -notin 0, 3010) { exit $p.ExitCode }
+          $left = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -like 'SSHFS-Win*' })
+          $svc = @('sshfs', 'sshfs.r', 'sshfs.k', 'sshfs.kr') | Where-Object { Test-Path "HKLM:\SOFTWARE\WOW6432Node\WinFsp\Services\$_" }
+          $bin = Test-Path "${env:ProgramFiles}\SSHFS-Win\bin\sshfs.exe"
+          Write-Host "left: products=$($left.Count) launcher-classes=$($svc -join ',') binaries=$bin"
+          if ($left.Count -or $svc -or $bin) { throw 'uninstall left things behind' }
+          exit 0
+
   release:
-    # Push a tag like v3.7.YYDDD to build and create a *draft* release for review.
+    # Push a tag like v2026.1-rc1 (with docs/release-notes/<tag>.md) to build and create a *draft* release for review.
     # Only release builds that passed the mount tests.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, mount-test]
+    needs: [build, mount-test, upgrade-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: docs/release-notes
       - uses: actions/download-artifact@v5
         with:
           name: sshfs-win-msi-x64
@@ -381,9 +457,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          notes="docs/release-notes/$GITHUB_REF_NAME.md"
+          [ -f "$notes" ] || { echo "missing $notes"; exit 1; }
+          { cat "$notes"; printf '\n---\nBuilt from %s. Unsigned.\n' "$GITHUB_SHA"; } > "$RUNNER_TEMP/notes.md"
           cd dist
           sha256sum *.msi > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" *.msi SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --draft --prerelease \
             --title "SSHFS-Win $GITHUB_REF_NAME (unofficial build)" \
-            --notes "Unsigned community build from $GITHUB_SHA. Bundled components: see the build log's smoke-test step for sshfs/OpenSSH/OpenSSL versions."
+            --notes-file "$RUNNER_TEMP/notes.md"
