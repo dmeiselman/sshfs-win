@@ -397,8 +397,13 @@ static int do_svc(int argc, char *argv[])
     }
 
     if (1 == reg_get(cls, "Credentials"))
+        /*
+         * Password classes authenticate with the password the user typed, nothing else.
+         * Since mounts run as the mapping user (RunAs), ssh would otherwise try the user's
+         * own keys and agent first and could log in with a key despite a wrong password.
+         */
         snprintf(authmeth, sizeof authmeth,
-            "-opassword_stdin,password_stdout");
+            "-opassword_stdin,password_stdout,PubkeyAuthentication=no");
     else if (0 != passwd)
     {
         /*
