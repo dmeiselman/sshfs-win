@@ -93,6 +93,8 @@ jobs:
       # two cygwin1.dll copies in one process tree and the child exits with 127.
       # In production the WinFsp launcher starts them natively, as here.
       - name: Smoke test binaries
+        env:
+          EXPECTED_SSHFS_VERSION: '3.7.7'   # keep in sync with the sshfs submodule
         shell: pwsh
         working-directory: .build/x64/root/bin
         run: |
@@ -103,6 +105,12 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "$exe $arg exited with $LASTEXITCODE" }
           }
           Check sshfs.exe '-V'
+          # Guard against an accidental submodule change (it happened once: a commit -a from a
+          # checkout with a stale submodule silently reverted 3.7.7 to 3.7.1).
+          $v = (& .\sshfs.exe -V 2>&1 | Out-String)
+          if ($v -notmatch "SSHFS version $([regex]::Escape($env:EXPECTED_SSHFS_VERSION))\b") {
+            throw "bundled sshfs is not $env:EXPECTED_SSHFS_VERSION`n$v"
+          }
           Check ssh.exe '-V'
 
   mount-test:
