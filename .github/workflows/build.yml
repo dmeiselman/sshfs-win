@@ -248,6 +248,37 @@ jobs:
           if (Test-Path $marker) { throw "injected command ran" }
           exit 0   # the rejected invocations above leave $LASTEXITCODE=1
 
+      - name: RunAs probe (which programs survive RunAs=".")
+        if: always() && matrix.variant == 'build'
+        run: |
+          $base = 'HKLM:\SOFTWARE\WOW6432Node\WinFsp\Services'
+          $sw = 'C:\Program Files\SSHFS-Win\bin\sshfs-win.exe'
+          $probes = @(
+            @{ Name='probe-cmd-user'; Exe='C:\Windows\System32\cmd.exe'; Cmd='/c whoami'; RunAs='.' },
+            @{ Name='probe-cyg-user'; Exe=$sw; Cmd=''; RunAs='.' },
+            @{ Name='probe-cyg-system'; Exe=$sw; Cmd=''; RunAs=$null }
+          )
+          foreach ($p in $probes) {
+            $k = "$base\$($p.Name)"
+            New-Item $k -Force | Out-Null
+            Set-ItemProperty $k Executable $p.Exe
+            Set-ItemProperty $k CommandLine $p.Cmd
+            Set-ItemProperty $k Security 'D:P(A;;RPWPLC;;;WD)'
+            Set-ItemProperty $k Stderr "C:\$($p.Name).log"
+            New-ItemProperty $k JobControl -Value 1 -PropertyType DWord -Force | Out-Null
+            if ($p.RunAs) { Set-ItemProperty $k RunAs $p.RunAs }
+          }
+          $lc = 'C:\Program Files (x86)\WinFsp\bin\launchctl-x64.exe'
+          foreach ($p in $probes) {
+            Write-Host "== $($p.Name): launchctl start"
+            & $lc start $p.Name i1 2>&1 | Write-Host
+            Start-Sleep 3
+            $log = "C:\$($p.Name).log"
+            if (Test-Path $log) { Write-Host "-- stderr ($((Get-Item $log).Length) bytes):"; Get-Content $log | Select-Object -First 5 | Write-Host }
+            else { Write-Host "-- no stderr file" }
+          }
+          exit 0
+
       - name: Launcher diagnostics
         if: always()
         run: |
