@@ -1,7 +1,9 @@
 MyProductName = "SSHFS-Win"
-MyCompanyName = "Navimatics LLC"
+# Unofficial fork (github.com/dmeiselman/sshfs-win): builds must never look like official
+# Navimatics releases, so the unofficial labels are the defaults, not a CI-only override.
+MyCompanyName = "dmeiselman (unofficial build)"
 MyDescription = "SSHFS for Windows"
-MyProductVersion = "2026.1 Beta1"
+MyProductVersion = "2026.1 RC1 (unofficial build)"
 MyProductStage = "Beta"
 MyVersion = 3.7.$(shell date '+%y%j')
 ifeq ($(shell uname -m),x86_64)

@@ -71,13 +71,8 @@ jobs:
         run: |
           export PATH=/usr/local/bin:/usr/bin:/cygdrive/c/Windows/system32:/cygdrive/c/Windows:/cygdrive/c/Windows/System32/WindowsPowerShell/v1.0
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
-          if [ "$GITHUB_REPOSITORY" = winfsp/sshfs-win ]; then
-            make
-          else
-            # Builds outside the upstream repository must not look official.
-            make 'MyCompanyName="'"${GITHUB_REPOSITORY_OWNER}"' (unofficial build)"' \
-                 'MyProductVersion="2026.1 Beta1 (unofficial build)"'
-          fi
+          # The Makefile defaults label this fork's builds "unofficial build".
+          make
 
       # patch(1) applies hunks by context and can silently land in the wrong function
       # after upstream code moves (it did: 40-chown landed in sshfs_chmod on 3.7.7).
