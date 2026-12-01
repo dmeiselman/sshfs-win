@@ -107,6 +107,7 @@ if ($env:SSHFS_TEST_DIAG) {
     LogSlice { Rename-Item "$d\r1.txt" 'r2.txt' } 'Rename'
     Write-Host "after rename: r1=$(Test-Path "$d\r1.txt") r2=$(Test-Path "$d\r2.txt")"
     LogSlice { Remove-Item "$d\f.txt" } 'Delete'
+    LogSlice { $o = cmd /c "mkdir `"$d`"" 2>&1 | Out-String; Write-Host "second mkdir says: $($o.Trim())" } 'SecondMkdir'
     Write-Host "== whoami"; whoami /user 2>&1 | Write-Host
 }
 
