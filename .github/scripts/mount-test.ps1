@@ -169,7 +169,7 @@ $root = "$Drive\sshfs-win-test-$(Get-Random)"
         $u = "$root\$([char]0x00e9)t$([char]0x00e9)-$([char]0x6587)$([char]0x4ef6).txt"
         Set-Content $u 'u'; if (-not (Test-Path $u)) { throw 'not found after create' }
     }
-    Check 'git init (issue #53)' -Probe {
+    Check 'git init' -Probe {   # issue #53
         if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'git not installed' }
         $out = git init -q "$root\repo" 2>&1 | Out-String
         if ($LASTEXITCODE -ne 0) { throw "git init exited $LASTEXITCODE`n$out" }
