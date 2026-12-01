@@ -1,0 +1,446 @@
+number	state	created	closed	thumbs_up	comments	themes	fork_status	title
+484	open	2026-11-13		0	0	auth,stability	by-design	-o reconnect hangs with password_stdout: closed stdout is reused as PTY fd 1, then child cleanup closes SSH stdout
+480	open	2026-09-22		0	0			Off-topic question about torrent mounting
+479	open	2026-09-05		0	0	mapping,names-links		Files containing colon appear in Explorer but cannot be opened or renamed
+477	closed	2026-08-05	2026-08-05	0	1			How to add a path
+476	open	2026-07-18		0	0			\\\\sshfs\\per@192.168.90.226!9082 won't work
+473	closed	2026-07-02	2026-07-23	0	1			connected network drive with red X
+472	open	2026-03-09		0	1	permissions	investigating	mkdir on existing directory fails with wrong error (access denied)
+471	open	2026-02-06		0	0	auth		SSHFS-Win fails to read private key when file is CRLF encoded
+470	open	2026-01-09		0	0	stability	mitigated	Question: Automatically reconnect mounted drive after Win11 power saving mode?
+469	open	2026-01-02		0	0	names-links		Represent original inode numbers (or make it possible to detect recursive symbolic links)
+468	open	2025-11-20		0	5	stability	mitigated	Drive randomly unmounting and losing connection
+467	open	2025-11-13		0	10	mapping	investigated	System Error 67 Windows 11 25h2
+465	open	2025-07-17		0	1	auth		can't analyze  IdentityFile  after -o
+463	open	2025-07-11		0	0	performance		Directory listing 100 times slower than on Linux
+462	open	2025-07-04		0	0	auth		saving credentials with cmdkey
+461	open	2025-06-28		0	1			sshfs: invalid argument `create_file_umask=0644'
+460	open	2025-04-25		0	0			sshfs mount visibility in multi-user environment
+459	open	2025-04-15		0	3	mapping	investigated	System error 67 has occurred on Windows 11 24h2
+458	open	2025-03-26		0	0	permissions,mapping,names-links		Null character after drive letter when using sshfs.r or sshfs.kr and seems to interfere causing access denied
+457	open	2025-03-25		8	4	permissions,mapping,auth		Workarounds for getting private key access to remote host file systems using SSHFS-Win with Windows Explorer
+456	open	2025-02-23		0	0	permissions,performance		Doesn't cache recently accessed file blocks
+455	open	2025-02-01		1	0		likely-fixed	Unable to connect to FreeBSD servers specifically
+454	open	2025-01-18		0	3	install-build		Cygwin DLL mismatch on Mandatory ASLR enabled systems
+453	open	2025-01-13		0	1	mapping		The specified network name is no longer available. eror when connecting
+452	open	2024-12-11		0	1	auth,ssh-config		How to connect with password authorization and on a non-standard port?
+450	open	2024-11-18		0	4	auth		Does this work with key based authentication?
+449	open	2024-11-16		0	1			mount D drive ont a Win32-OpenSSH server
+448	closed	2024-11-03	2024-12-24	0	0	ssh-config		support remote copy and remote move
+447	open	2024-10-27		1	3	mapping		Is it possible to map a directory instead of a drive letter?
+446	closed	2024-10-22	2025-03-09	0	1	ssh-config		failed to connect with proxycommand
+444	open	2024-10-14		6	2	mapping		Potential Fixes for "Network Name cannot be found" with sshfs.k
+443	closed	2024-09-17	2024-09-18	0	3			Security issue: Credentials stored in plain text format
+442	open	2024-09-09		1	1	permissions,names-links		Fail to access files under linked directory
+441	open	2024-08-15		0	0	stability		Cant unmount
+440	open	2024-08-07		0	1	permissions,mapping	investigated	Permission denied when creating files through `net use \\\\sshfs`  but not through `sshfs-win svc`
+438	open	2024-07-26		0	1			Multiple fold/text document show up after New folder/Text Document on Window client
+437	open	2024-07-11		0	1	permissions,mapping		Cannot access filesystem using mapping, can access using SSHFS win-manager
+436	open	2024-07-09		0	2	permissions,install-build	partial	New Release request using sshfs-3.7.3 - Addresses "Permission denied" for cloning Git Repos
+435	closed	2024-07-01	2024-07-02	0	2	ssh-config		Feature request: Importing/Loading an existing sshfs-win-manager configuration
+434	open	2024-06-22		4	4	mapping,auth		Unable to map network drive with custom named private key
+433	open	2024-06-19		0	1			Network Drive not connecting after reboot of client machine
+431	open	2024-05-12		0	1	ssh-config		SSHFS-Win does not work correctly with comments in the ssh-config file (Windows 11)
+430	open	2024-04-29		0	3			Cannot Mount with Windows.
+429	open	2024-04-18		0	0			cannot track login/logout activities of ssh-win on server side
+428	open	2024-04-15		0	0	ssh-config		how to specify `ssh_command` in order to prevent it from reading ssh config?
+427	closed	2024-04-13	2024-04-13	0	1			Why are the symbols in `fuse3/fuse.h` prefixed with fuse3?
+426	open	2024-04-10		0	0			Can't open fonts under Windows 10
+425	open	2024-04-08		0	1	install-build	fixed	"sshfs" version is too old. Please update to at least version 3.5.2
+423	closed	2024-03-24	2024-04-02	0	0	install-build		The token '&&' is not a valid statement separator in this version.
+422	open	2024-03-21		2	2			Impossible to connect - Connection reset by peer
+420	closed	2024-03-16	2024-03-20	2	4	stability		How to prevent a connection timeout (solution for reference)
+419	closed	2024-03-01	2024-03-01	0	1			Unable to connect, unable to stop the attempt to connect, and unable to edit/modify connection params
+418	open	2024-02-21		0	1			Can't connect to host
+417	open	2024-01-17		5	1	auth		using ssh private key to create connection doesnt happen by default
+416	open	2024-01-16		0	1			Offline files do not work
+415	open	2024-01-07		0	0			Setup Instructions for noobs / SSH for dummies
+413	open	2023-12-14		0	1			Errors running executables: 0x800704b3 and ShellExecuteExfailed; code1203
+411	open	2023-11-22		0	0	install-build,performance		Slow autocompletion in cygwin bash / enabling directory ls caching
+408	open	2023-11-07		1	1	mapping		Can not delete drive with net use <drive>: /d
+407	open	2023-10-31		0	1	stability		Problem with SSHFS to Couchdrop
+406	closed	2023-10-21	2024-04-22	0	1	mapping,stability		How can i change a sshfs mapped drive letter?
+405	open	2023-10-05		0	0			Async fs?
+404	closed	2023-10-04	2023-10-04	0	1			Complain about the painful prefix setting
+403	open	2023-09-18		1	0	names-links		Unable to connect network drive via ipv6 link-local address
+402	open	2023-09-12		0	1			Difficulties in Windows 10
+401	open	2023-09-12		3	3			read: Connection reset by peer
+400	open	2023-08-08		0	0	ssh-config		Size reported in GB and in Tetrabytes
+398	closed	2023-07-27	2025-04-11	0	4	permissions		Bad owner or permissions
+397	open	2023-07-22		5	0	install-build		Install command slightly different on Winget in Windows 11
+396	open	2023-07-15		1	1			Can't add mounted drive to intranet
+395	open	2023-07-13		0	3	mapping,performance		Adding sshfs location makes Windows Explorer very very very slow (windows 11)
+394	open	2023-07-03		0	1			sshfs -o ssh_command="" don't recognize windows path correctly
+393	open	2023-06-23		0	0	names-links		It doesn't work with Chinese characters in remote path
+392	open	2023-05-19		0	2	permissions		777 permission is not set by default. How to set it ??
+391	open	2023-05-17		0	0			Optional REMUSER
+390	open	2023-05-02		1	5			unable to mount directories outside of home directory
+389	open	2023-04-29		0	0			Windows Group Policy
+388	open	2023-04-17		0	4	auth		Connection Failure after Successful Publickey Authentication
+387	open	2023-04-11		1	9	auth		SSHFS with publickey on Windows 11 is not working properly
+386	open	2023-04-03		0	0	install-build		Installer should not be signed with only SSH1
+385	open	2023-03-29		0	0	stability		disconnection during backup on sshfs mount
+384	open	2023-03-27		0	9	mapping	investigated	System error 67 has occurred
+383	open	2023-03-27		0	1	permissions		Win11 cannot connect  Connection denied
+382	open	2023-03-18		0	2	install-build		Win11 update breakage
+381	open	2023-03-15		0	0		likely-fixed	Copy file hierarchy to mounted volume fails to create directory, but it creates the directory
+379	open	2023-02-28		1	4			Can't modify files on remote server
+378	open	2023-02-26		0	0	permissions		Wrong Permissions on new Files
+377	open	2023-02-19		0	0			Command line arguments for the highest reliability on unstable connections?
+376	open	2023-02-08		0	2	auth		Connecting using SSH password based key authentication
+375	open	2023-02-03		1	0			Connection shows loading but connection has been made
+374	open	2023-02-01		0	2	mapping,ssh-config		"System error 67 has occurred" when attempting to connect to a server with working mDNS configuration 
+373	open	2023-01-23		0	2			Javascript error whilst running in the background
+372	open	2022-12-30		0	0	mapping		Using wireit with a drive mapped by sshfs-win results in an operation not permitted error
+371	open	2022-12-25		1	2			Connexion refused with right credential
+370	closed	2022-12-22	2022-12-22	0	1	install-build,names-links		Problems installing Cygwin link for Windows.
+369	closed	2022-12-04	2024-03-24	0	2			sshfs.exe terminal window keeps opening on Windows hosts
+368	open	2022-11-21		0	4			Weird Behaviors in Azure.Blob.Storage SFTP
+367	closed	2022-11-10	2022-11-10	0	1			Got blue screen (BSOD) while connecting
+366	open	2022-11-02		0	0	permissions,mapping		weird behaviour.. for net use and for \\\\sshfs  from start.. and error about permission when from start
+365	open	2022-10-31		0	0	permissions		Accessed to linux ssh filesystem but no write permission
+364	open	2022-10-21		0	3			Any way to mount to a "real" drive instead of a network drive?
+363	open	2022-10-10		0	2			Impossible to save file on mounted directory
+362	open	2022-10-09		0	0			cannot save excel files directly 
+361	open	2022-09-21		1	2			Why create new txt file repeated 4times on one operation?
+360	open	2022-09-13		0	1	install-build	partial	no way to uninstall sshfs-win prior install new release
+359	open	2022-09-02		0	1			Set Umask without permanent terminal open
+358	open	2022-08-21		0	1	auth		Can winssh-pageant use for sshfs-win?
+357	open	2022-08-18		0	1			Issues if Win10 Mandatory ASLR is on
+356	open	2022-07-21		1	2	permissions		ssh to server works, but sshfs gives permission error
+354	open	2022-07-03		0	0			sshfs won't let me type yes or no!  Also, "read: connection reset by peer"
+353	open	2022-06-16		0	7	permissions	likely-fixed	Consistent  permission denied issue
+352	open	2022-06-16		0	0			SSHFS connect to non-x86
+350	open	2022-06-06		0	4	permissions		There might be a great misunderstanding here: 'Access denied' error when trying to mount drive
+349	open	2022-05-12		1	0	ssh-config		support for GetFileInformationByHandle
+348	open	2022-05-07		0	0	permissions		sshfs-win suspected user permission problem?
+347	open	2022-04-26		9	1		open	Looking for co-maintainer
+346	open	2022-04-25		4	0	auth		Private Key with specified passphrase
+345	closed	2022-04-21	2022-04-29	0	1	ssh-config		How I can use another port? For example 50000?
+344	open	2022-04-21		0	1			Unable to do Anything on the Remote Folder
+343	open	2022-04-05		1	0	performance		SSHFS-WIN slows down other physical drives
+342	closed	2022-03-27	2022-03-27	3	0			sshfs-win syntax  - reference
+341	open	2022-03-27		0	0	performance		Windows caching is very slow for large files.
+340	open	2022-03-24		0	0	install-build		Unable to update on Windows 11 with WSL
+339	closed	2022-03-19	2024-01-13	1	5	mapping,auth		UNC syntax to specify key?
+338	open	2022-03-18		0	2			Connection reset by peer (read - ERROR from cb :87, io:...)
+337	open	2022-03-11		0	1	permissions		Access denied
+336	open	2022-03-10		0	0	permissions		Space in username causes permission issue
+335	open	2022-03-10		0	1	mapping		USERPROFILE not read properly leading to 67 Network Name Not found
+334	closed	2022-02-18	2022-02-19	0	1			Dot Files and hidden are visible in window machine
+333	open	2022-02-17		0	0	ssh-config		Smartcard support?
+332	closed	2022-02-08	2022-02-09	0	0			?
+331	open	2022-01-30		0	2	stability		Windows photo viewer crash when press '->' to view next picture.
+330	open	2022-01-25		0	0			create_file_umask option does not allow to overwrite
+329	open	2022-01-24		1	2			Memory leak
+327	open	2022-01-06		0	0			配置连接映射后鼠标右击新建目录文件默认不显示（不自动刷新），手工刷新后默认出现4个；
+326	open	2021-12-31		0	5	ssh-config		Mount to non-root path not supported?
+325	open	2021-12-24		0	3			Unable to connect using hardened windows server 2012R2
+324	open	2021-12-11		1	4			Unable to connect, after a few weeks
+323	open	2021-12-10		3	3	ssh-config		[Request] At least partial support of native windows openssh
+322	open	2021-11-28		0	7	permissions	likely-fixed	When running with administrative privileges, creating a file with some content causes "Access is denied" error at the first attempt, but the second attempt succeeds
+321	closed	2021-11-19	2021-12-07	0	3			create_umask not being taken into account
+320	open	2021-11-18		5	2	ssh-config		Implement SSH Config Support
+319	open	2021-11-18		1	2	auth		Work with Key and Passphrase?
+318	open	2021-11-16		0	0			unlimited traffic?
+317	open	2021-11-16		0	3			Running executables on sshfs shared folders
+316	closed	2021-11-06	2021-11-06	0	1	permissions,names-links		Permission problem when the user is linked to Microsoft account
+315	closed	2021-10-16	2021-10-18	0	1			Does it work with Windows XP / Server 2003 (NOT R2!!)
+314	open	2021-10-15		3	0	mapping,stability		Explorer freezes when file transfer is cancelled
+313	closed	2021-10-10	2021-10-10	0	1			Windows 10 Photos app doesn't work with sshfs-win
+312	closed	2021-10-04	2021-12-21	0	10	ssh-config		Your product can't connect to a "/n software SFTP Server 2020" backend service that runs on port 10022
+311	closed	2021-10-03	2021-10-07	0	6	ssh-config		How can i use a different port than 22?
+310	closed	2021-09-18	2021-09-22	0	4			Hide dotfiles
+309	closed	2021-09-12	2022-03-30	0	6			Can't show the image after opening
+308	closed	2021-09-10	2021-09-23	0	3			cygfuse: initialization failed: winfsp-x64.dll not found
+307	closed	2021-09-09	2021-09-09	0	0			Can't connect to ftp server
+306	open	2021-09-04		0	0	mapping,stability		"Could not connect several network drives" error when booting windows, and they appear as disconnected in file explorer, but after opening them they appear to be connected
+305	open	2021-08-22		0	0	ssh-config,names-links		Add support for sftp link.
+304	open	2021-08-17		1	1	mapping		`The network name cannot be found` when using `net use X:` to map
+303	closed	2021-08-13	2021-10-08	0	4			How to restart sshfs-win in cmd??
+302	open	2021-08-10		0	0	auth		Can't read EFS encrypted private key
+301	closed	2021-08-10	2021-08-26	0	1			THIS TRASH DOES NOT WORK.
+300	open	2021-07-19		0	1	permissions,mapping		can access remote drive in Explorer, but backup software can't see it
+299	open	2021-07-07		0	5	install-build		Does not work anymore after update Windows with most current M$ updates...(?)
+298	open	2021-06-11		0	1			Second Network Credential Needed
+297	open	2021-06-10		0	1	install-build	fixed	Update SSHFS to latest upstream version (3.7.2)
+296	open	2021-06-09		0	0	auth	possibly-fixed	Can't connect to a SSH server using secure cipher settings
+295	open	2021-06-07		1	5	permissions		Can't access remote drives after reboot
+294	open	2021-06-05		5	2			register sshfs for sftp protocol
+293	closed	2021-06-05	2023-04-29	0	2	auth		Load key "/cygdrive/c/**/.ssh/id_rsa": invalid format
+292	open	2021-06-03		0	4	permissions		Destination folder access denied
+291	open	2021-05-04		0	0	auth	not-fixed	Legacy KexAlgorithims
+290	open	2021-04-28		0	0			File trashing problem.
+289	closed	2021-04-28	2021-04-28	0	1			Error cannot read property 'webcontents' of null
+288	closed	2021-04-25	2023-04-27	0	3			File modified timestamp not respected
+287	open	2021-04-20		0	0			README: Advanced Usage has no example for sshfs-win
+286	open	2021-04-11		0	0			File write fails (0 byte file), unless --VolumePrefix is removed
+285	open	2021-04-10		0	2	stability		sshfs stuck in FspFileSystemRemoveMountPoint
+284	open	2021-04-07		0	1	permissions,mapping		Access to mounted drive only works after opened in explorer
+283	open	2021-04-01		0	1			advanced options are not removed from profile
+282	closed	2021-03-30	2021-06-17	1	6	install-build		Updated File always Modification Time April 22, 2009 Linux Side
+281	closed	2021-03-24	2021-03-24	0	0			IMPOSSIBLE CREATE/MOVE/MODIFY EVERYTHING
+280	open	2021-03-17		0	2	mapping		unable to connect to drive error 67
+279	closed	2021-03-09	2021-03-09	0	1	mapping		[Solved] System error 67 when attempting to mount after restarting windows.
+278	open	2021-03-04		0	0	names-links		sshfs-win deletes soft link target (but not link itself)
+277	open	2021-03-04		3	0			Issue saving attachments from Outllook/Thunderbird
+276	open	2021-03-01		1	3			Unit mounted for all users
+275	open	2021-02-26		0	0	permissions,install-build		One PC have write access, another not... same versions.
+274	closed	2021-02-25	2021-02-26	0	3			Move file between two drives on a common mount point
+273	open	2021-02-24		0	1	stability		Disconnected Network Drive
+272	open	2021-02-17		0	0	mapping		Unable to connect to server path unless mapped to drive letter first
+271	open	2021-02-04		2	2	auth		Login with public key does not work when passwordauthentication is off
+270	open	2021-02-01		0	0	permissions		AD Azure - permission denied
+269	closed	2021-01-18	2021-01-18	0	2	install-build		Does not work anymore after windows update 
+268	closed	2021-01-14	2021-01-14	0	1	auth,ssh-config		Old configuration values? "No such identity" "No such file or directory"
+267	closed	2021-01-07	2021-01-12	0	28	auth		Use PuTTY Pageant (or KiTTY Kageant) for encrypted SSH keys
+266	open	2021-01-05		0	4	permissions		You do not have permission to access Y:\\
+265	open	2021-01-04		0	2	mapping		Mapping network drive via file explorer works, but using net use gives 'the network name could not be found' error.
+264	open	2020-12-21		1	6	auth,ssh-config	not-fixed	id_ed25519 support in addition to id_rsa ?
+263	closed	2020-12-16	2020-12-16	0	1	install-build		do you need to restart after installation?
+261	open	2020-12-13		4	4	auth		Google Authenticator
+260	closed	2020-12-11	2021-02-03	0	7	install-build		Upgrade all the libraries+tools to the latest version
+259	open	2020-12-03		0	0			Error when mounting drive after reboot of system
+258	open	2020-12-02		0	3			sshfs - malloc loop and unexpected exit 
+257	open	2020-12-01		0	0	permissions		Problem with modify permissions on the mounted drive
+256	open	2020-11-24		1	1	performance		Slow to execute, fast to download files
+255	open	2020-11-22		0	0	permissions,mapping		Cannot access files in explorer with .vps
+253	open	2020-11-20		0	0	stability		Crash sshfs.exe Windows 2012R2
+252	closed	2020-11-18	2021-01-26	0	4	performance		Memory leak when copying large file (>2.5 GB)
+251	closed	2020-11-09	2021-04-15	0	2	install-build		Is there a way to install SSHFS as regular user?
+250	closed	2020-11-06	2020-11-27	0	9	mapping		I'm having an issue from windows explorer, it creates 4 folders instead of one.
+249	open	2020-11-03		0	1	auth	fixed	sshfs-win not checking SSH host keys
+248	open	2020-10-29		0	1			Cannot connect to FreeBSD
+247	open	2020-10-28		1	1			Win10 SSHFS 'credentials'?
+246	closed	2020-10-27	2021-05-14	0	7	auth		Can't specify location of private key file with `sshfs-win svc`
+244	open	2020-10-23		4	23	mapping	likely-fixed	Connect to win10: Can read/write, but cannot rename/delete (however, Connect to ubuntu 20.04 using `net use` works well)
+243	closed	2020-10-22	2020-10-30	0	12			Python [WinError 1005] The volume does not contain a recognized file system
+242	open	2020-10-12		0	4	mapping		In win10 from cmd line: "The service sshfs has been started" but no unit shows up in explorer...
+241	open	2020-10-09		5	2	mapping,auth		Is it possible to use sshfs-win through Windows Explorer with 2 Factor Authentication?
+240	open	2020-10-07		0	7			Creating a windows directory causes duplicate folders (New Folder(x)) to be created.
+239	open	2020-10-03		0	4			Unable to login with username containing '@' sign
+238	open	2020-09-30		5	5			When copying files to remote system, always says they all exist (and 0-byte files with same name are created)
+237	open	2020-09-28		0	1			Usage SSHFS-WIN with LocalSystem account
+236	closed	2020-09-27	2020-09-27	0	1	auth,ssh-config		Support multiple/arbitrary public keys
+235	closed	2020-09-26	2020-10-02	0	2	permissions,mapping		Can access from mingw64, however can not see in file explorer
+234	open	2020-09-24		9	7	auth,ssh-config		Pagent ssh agent support.
+233	open	2020-09-23		0	4			Cannot re-connect with sshfs a few days after a successful connection
+232	open	2020-09-23		0	1			error with accents
+231	closed	2020-09-21	2020-11-22	0	5	auth		How to specify path of id_rsa?
+230	open	2020-09-16		1	1			Chocolatey repository out of date
+229	open	2020-09-14		0	6	mapping,auth		Identity File Passphrase prompt through File Explorer?
+227	open	2020-09-01		0	1	auth		Wrong identity file when not connected to domain
+226	open	2020-08-26		3	1			sudo
+225	open	2020-08-16		1	8			Can't mount non-C/system drive from Windows (to Windows)
+224	open	2020-08-13		0	1	mapping		Need information on how to use sshfs-win command to map network drives.
+222	closed	2020-08-06	2023-08-12	0	1	mapping		Cannot map same path to multiple drives
+221	closed	2020-08-06	2020-08-06	0	1			Cannot mount path with dots
+220	closed	2020-08-01	2020-08-01	0	2	ssh-config		Available free space not correctly reported for mounts behind the root sshfs mount
+219	open	2020-07-29		0	2	permissions,mapping		Network drive not accessible through explorer.exe
+218	open	2020-07-26		0	13	mapping		net use: error 67 with `\\\\sshfs.k\\`, works with `\\\\sshfs\\` & `sshfs-win svc \\sshfs.k\\`
+217	open	2020-07-13		0	5	auth		Key + Password authentication using cmd
+216	open	2020-07-07		0	3	mapping		Can't View Files - When Mapping Network Drive
+215	open	2020-07-01		1	2			Correct (help about) advantaged usage
+214	open	2020-06-27		10	8	stability	mitigated	sshfs-win stops working, randomly, requires restart of winFSB service to fix
+213	open	2020-06-25		0	0			add to alternative.to
+212	closed	2020-06-22	2020-06-24	0	2	permissions		Different permission problem (how to interpret fsptool perm results)
+211	closed	2020-06-20	2020-06-21	0	4	permissions		Win10/Linux SSHFS-WIN - weird permission problem (similar but not same as other permission issues here)
+210	open	2020-06-14		9	2	auth	not-fixed	Does not work with id_ed25519 keys by default
+207	open	2020-06-08		0	8	mapping		Can't map drive inside Explorer or with NET USE
+206	open	2020-06-08		0	1	install-build		Cygwin-integrated installation
+203	closed	2020-06-04	2020-06-04	0	1			sshfs exits with nothing if volname option is too long
+202	open	2020-05-31		0	5	mapping,names-links		Bad function handling accented characters in filenames
+201	open	2020-05-30		0	0			Drive unavailable after 2 minutes
+200	open	2020-05-30		0	4	mapping,install-build		Drive letter captured by first user and not released.
+199	open	2020-05-29		0	3	permissions		Default Permission
+198	open	2020-05-27		0	2	mapping,stability		Windows Explorer Crash when creating a file or folder
+197	open	2020-05-25		0	3	auth		Mount the root of the remote host using key
+196	closed	2020-05-20	2020-05-20	0	1	auth		Possible to connect to host filesystem root, using public key?
+195	closed	2020-05-20	2021-09-17	0	20	install-build		chocolatey version outdated
+194	open	2020-05-20		0	4	mapping,stability		Mapped network drive disconnects after some time
+193	closed	2020-05-19	2020-05-19	0	0	mapping		Error 67 when I try sshfs.k via net use.
+192	open	2020-05-16		0	4	mapping		Network path is incorrect or not found, network name not found
+191	closed	2020-05-16	2020-05-16	0	1			where can i download fsbench binary
+190	open	2020-05-14		0	1	permissions		Mounting a Windows FS on windows host - Access Denied
+189	closed	2020-05-03	2020-05-04	0	3	auth		Authentication with keys
+188	open	2020-04-27		1	2	mapping,stability		cleanly unmounting on kill - or adding options to net use
+187	open	2020-04-23		0	2			conflict between sshfs-win and avast
+186	open	2020-04-23		0	3	permissions	likely-fixed	Random "Access denied" message creating files or directories when run CMD as admin, but operation is done anyway
+185	closed	2020-04-22	2020-05-28	0	15	mapping		Cannot mount using UNC names
+184	closed	2020-04-22	2020-04-23	0	5			sshfs-win cmd vs sshfs
+183	closed	2020-04-22	2020-04-23	0	6	stability		Problems disconnecting drive
+182	closed	2020-04-22	2020-04-22	0	3	auth		Problems using sshfs and cannot get a password prompt using sshfs-win
+181	open	2020-04-22		0	2	permissions		Access denied on overwrite
+180	open	2020-04-19		0	37	permissions		Permissions are not set correctly when copying or creating files 
+179	open	2020-04-17		0	2	mapping		User gets empty folder on mapped drive
+178	open	2020-04-12		0	12	stability		can not disconnect
+177	closed	2020-04-10	2020-04-14	0	3			How connect to a secondary Windows drive ?
+176	open	2020-04-07		1	2			Cannot enter folders ending with a '.' (dot)
+175	open	2020-04-07		2	3			Cannot use a mounted SSHFS drive as a Steam games library: "Failed to add new Steam library folder"
+174	open	2020-04-06		0	2	ssh-config		Support for SSH Certificates
+173	open	2020-04-06		0	2			Search on windows 10
+172	closed	2020-04-04	2021-04-22	0	4	names-links		Mounting in folder, not as disk (mklink)
+171	closed	2020-04-03	2020-04-03	0	0	mapping,performance		Windows Explorer cache setting
+170	open	2020-04-02		3	4			Windows 10 --- GUI error code: 0x80070035 / cmd System error 53 -- "The network path was not found"
+169	open	2020-04-01		0	1	permissions		Feature request: add umask option and option to reset the file's permission.
+168	open	2020-04-01		0	7	permissions		Depending on my local Windows user account, drives are mounted read-only
+167	open	2020-03-31		0	1	permissions		SSHFS share is read-only on Windows 7 Home
+166	open	2020-03-27		5	15	ssh-config		SSHFS over jumphost fails
+165	closed	2020-03-27	2020-11-27	0	3	install-build		x64 installer isn't allowed to run by SmartScreen
+164	open	2020-03-26		0	1	permissions		Force mount read-only
+163	open	2020-03-26		0	5			sshfs cannot login to my NAS server (locally and remotly)
+162	closed	2020-03-26	2020-03-30	0	1			Python os.path.samefile always return True, os.stat return same st_ino and st_dev
+161	open	2020-03-22		0	0	names-links		Images in symlinked folders do not generate thumbnails WHEN the follow_symlinks option is omitted
+160	closed	2020-03-19	2020-03-22	0	11	ssh-config		Custom ports not working
+159	open	2020-03-19		0	4	permissions,auth		SSHFS with Private Key - Permission denied (publickey)
+158	open	2020-03-18		2	9	install-build		Building UI for SSHFS-Win
+157	closed	2020-03-18	2020-03-18	0	1	permissions		No user permissions over ssh tunnel
+156	open	2020-03-10		0	3			Empty files are created when being called from scheduled task
+155	open	2020-03-03		0	61	mapping	investigated	System error 67 when attempting to mount
+154	open	2020-02-24		0	5			can't visit the directory which created by ln -s command
+153	open	2020-02-23		0	6	auth		Connect to AWS without a password using RSA private key
+152	closed	2020-02-20	2020-02-21	0	3	ssh-config		Does sshfs-win support socks5 proxy?
+151	open	2020-02-19		0	1			basic Windows help needed
+150	open	2020-02-12		0	2			Git not working
+149	open	2020-02-09		0	1	permissions		sshfs-win.exe mounts read-only on Windows 10
+148	open	2020-02-08		0	2			DDL Error on GitBash CMD
+147	open	2020-02-03		0	1	permissions		Directories are mounted read-only
+146	open	2020-01-29		1	1			Can read, can create, cannot modify files.
+145	closed	2020-01-27	2020-01-28	0	2	mapping,names-links		With "net use X: "\\\\sshfs\\user@domain", the user prompt will accept any string of characters
+144	closed	2020-01-18	2020-01-19	0	2	permissions,names-links		files in windows directory symlink to sshfs-win mount are not accessible
+143	closed	2020-01-13	2020-01-29	0	8			Size of replaced files is twice as it should be and replaced file is invalid
+142	open	2020-01-08		0	1			Can't use sshfs-win to connect to SSH server with backslash in username
+141	open	2020-01-05		0	4	mapping		UNC path directly in address bar not working?
+139	closed	2019-12-26	2020-02-10	0	4	ssh-config,install-build		Release sshfs-win with support for sshfs.k prefix
+137	open	2019-12-22		0	5			sshfs.k work with sshfs.r
+136	closed	2019-12-19	2020-09-30	0	1			can't see the last directory in windows mounted ssh drives
+135	open	2019-12-18		0	5	ssh-config,names-links		Symlinks misreported on directory queries
+134	closed	2019-12-18	2019-12-18	0	3			bug with path
+133	open	2019-12-16		0	4			"Not enough space to upload files" error
+132	closed	2019-12-16	2024-01-21	0	3			Can read, can write, can't execute
+131	closed	2019-12-14	2019-12-18	0	3	mapping		Can not properly rename drives in Explorer?
+130	open	2019-12-14		1	6	mapping		Cannot search for files in a mounted remote SSHFS directory in Windows File Explorer
+128	open	2019-12-06		0	3	permissions,mapping		no modify permissions / zero space warnings on mapped drives
+127	open	2019-12-04		0	2	auth		Possible to use id_rsa.pub key?
+125	open	2019-11-18		1	9			feature request: Give sshfs-win an option to create a network drive instead of the default local drive
+124	open	2019-11-14		0	5			Mount a other remote path
+123	closed	2019-11-08	2020-02-08	0	3			Data integrity violated when copying and replacing file (null bytes error)
+122	open	2019-11-07		0	9	ssh-config		not working whith different then default (22) port
+121	open	2019-11-05		0	2	stability		How can I increase the timeout of sshfs client?
+120	open	2019-11-04		0	14	permissions,performance		Accessing files is very very slow
+119	closed	2019-11-03	2019-11-04	1	7	mapping,stability		can't disconnect via explorer nor net use
+118	closed	2019-11-03	2019-11-03	0	1	install-build		An older version of sshfs-win is already installed.
+117	open	2019-10-31		0	0			Not able to mount /scratch drive
+116	closed	2019-10-30	2022-06-22	0	6			Opening excel files
+115	open	2019-10-28		2	9	permissions		Failing to access the mounted linux drive from WSL (Subsystem Linux)
+114	closed	2019-10-09	2019-10-17	0	2			Run executable files
+113	closed	2019-10-05	2019-10-05	0	1	auth		The password is invalid for \\\\sshfs\\
+112	closed	2019-10-05	2019-10-06	0	3	permissions		Create new folder: Exception: STATUS_ACCESS_VIOLATION at rip=001800CC607
+111	closed	2019-10-03	2020-01-25	0	1	install-build		Unknown publisher trust issue while installing
+110	open	2019-10-01		0	4			Clash with Windows 10 SSH client
+109	closed	2019-09-28	2020-01-25	0	2	stability		Crashes on folder creations
+108	closed	2019-09-18	2020-05-05	0	11	stability		Automatically reconnect on remote available
+107	closed	2019-09-11	2019-09-18	0	5	stability		Disconnects shortly after successfully connecting and mounting
+106	open	2019-09-02		0	4	permissions	not-fixed	Access denied when writing to SSHFS mount on Windows 2012
+105	open	2019-08-30		0	1	permissions		non-domain joined Windows PC mounts the remote drive as read-only
+104	open	2019-08-01		4	3	ssh-config,performance		Support for streaming large files with lookahead
+103	closed	2019-07-31	2019-08-06	0	3			How Can I Mount a Specific Drive in Windows Hosts that Run OpenSSH Server Feature?
+102	closed	2019-07-23	2019-07-23	0	2			sshfs works fine, sshfs.r does not
+101	open	2019-07-12		4	32	permissions	likely-fixed	"You do not have permission to access..." error when trying to browse SSHFS-WIN mounted drive
+100	open	2019-07-10		1	9	permissions,mapping		Works with mapping, but can't access by UNC without mapping.
+99	closed	2019-06-29	2019-06-29	0	1			Feature Suggestion: Verbose option to enable ssh messages and return codes
+98	closed	2019-06-29	2019-06-30	0	10	install-build		How to integrate it with my current Cygwin installation, i.e., call sshfs from mintty.exe command line?
+97	open	2019-06-28		0	3			Ipv6 host do not work
+96	closed	2019-06-21	2019-06-23	0	2	auth		Whos username and password to enter sshfs ?
+95	open	2019-06-17		0	25			Connection reset by peer
+94	closed	2019-06-07	2019-06-07	0	1			Thank you, please close this bug
+93	open	2019-06-01		0	7			Tunneling
+92	closed	2019-05-27	2019-05-27	0	1	ssh-config		Cannot connect to server using a different port number.
+91	closed	2019-05-17	2019-05-21	0	5			Windows: no writing rights for ordinary user
+90	closed	2019-05-14	2019-05-19	0	2			Error Creating folder
+89	open	2019-05-10		0	2	ssh-config		Is there a way to use sshfs on a network with blocked port 22?
+88	closed	2019-05-07	2019-05-13	0	11	mapping		Trouble while mapping network drive in Windows from Linux
+87	open	2019-05-05		2	13	mapping		"System error 67 has occurred." with SSHDroid Android Server
+86	open	2019-04-30		2	10			Is it possible to use custom or system ssh?
+85	open	2019-04-27		0	4	install-build		HPN-SSH version
+84	open	2019-04-26		0	0	permissions		fail to access mounted to Windows drive unix filesystem 
+83	closed	2019-04-10	2019-04-16	0	1			Mount Remote Director to Windows Drive fails
+82	open	2019-04-09		0	1			Cannot see files when accesing to Sailfish OS's Music folder.
+81	open	2019-03-08		0	2			Cannot  seem to use sshfs from Command Prompt/ Powershell and Bash.
+80	open	2019-02-16		0	4	names-links		folder with invalid symbolic link appear empty
+79	open	2019-02-07		9	2	auth,ssh-config		Support for Keyboard-Interactive Authentication?
+78	open	2019-01-22		6	6	auth,ssh-config		Include support for Pageant
+77	closed	2019-01-08	2019-07-11	0	3	stability		sshfwin crashes randomly
+76	closed	2018-12-28	2019-04-16	0	2	ssh-config,install-build		"sshfs.exe --version" command reports wrong version
+75	open	2018-12-04		0	0			One command, automatically executed twice
+74	open	2018-11-14		4	28			work in ssh but not work in sshfs
+73	open	2018-11-12		0	1	names-links		Files opened using readlink rather than open
+72	closed	2018-11-08	2018-11-08	0	1	permissions,auth		Do not try to access "~/.ssh/known_hosts" folder when trying to connect with "StrictHostKeyChecking=no" option
+71	open	2018-11-07		0	0			[SSHFS-Win 3.2 BETA] connection reset by peer
+70	open	2018-10-29		0	2	install-build		Worked the first time I mounted a remote file system after install, but says "connection reset by peer" forever after.
+69	open	2018-10-23		0	1	permissions,names-links		Can't access files in a folder accessed through a symbolic link if link created with `/` affixed. 
+68	open	2018-10-21		0	21	permissions	partial	Different permissions when creating directories compared to SSH shell connection
+67	open	2018-10-14		4	0			Clarification in the docs
+66	closed	2018-10-09	2018-10-31	0	1	mapping		Wrong UID mapping - SID 65534
+65	open	2018-10-06		0	13	permissions,names-links		Folders symbolically linked not accessible 
+64	closed	2018-10-02	2019-07-11	0	12	stability,install-build		sshfs crashes with cygwin exception when creating folder
+62	closed	2018-09-20	2018-09-20	0	1	auth		Password saved automatically
+61	closed	2018-09-20	2018-09-20	0	2			[feature] Chocolatey package for SSHFS-Win
+60	open	2018-09-18		0	2			SSHFS-to-SSHFS
+59	open	2018-09-11		5	40	performance		Intensive I/O causes resource unavailable
+58	open	2018-09-11		0	12	performance		Performance tuning woes
+57	closed	2018-09-05	2018-09-11	0	8	permissions,mapping		Bug: File without permission is apparently deleted using explorer
+56	closed	2018-08-22	2019-04-17	0	6			Feature request: mount root path by default
+55	closed	2018-08-22	2020-11-24	3	6	auth		How use id_rsa private key
+54	closed	2018-08-14	2019-07-11	1	36	stability,performance		Extremely poor performance with latest stable, I/O error, random crashes on folder creation
+53	open	2018-08-14		7	16	permissions	investigating	git init failed with Permission denied
+52	open	2018-08-13		0	5	install-build		Build SSHFS in Visual Studio
+51	open	2018-08-08		0	1			SSHFS -o reconnet not working
+50	open	2018-08-07		0	6	stability		Simultaneous upload and download hang
+49	open	2018-08-07		0	10			Resource temporarily unavailable after inactivity
+48	open	2018-08-06		2	0			Allow SSHFS command-line options to be passed via sshfs-win.c
+47	open	2018-08-03		0	0			Feature request: Add default volname in sshfs-win
+46	open	2018-08-03		1	1			Feature request: Set drive name
+45	open	2018-08-03		0	3			Feature request: Simplify mount path \\\\sshfs\\host
+44	open	2018-08-03		0	2	ssh-config		Mounting same path with different drive not supported
+43	closed	2018-07-31	2019-05-07	1	12			Request For Comments: add nsswitch.conf
+41	open	2018-07-28		0	9	install-build		Build sshfs
+40	closed	2018-07-24	2018-07-24	0	5	auth,stability		sshfs-win hangs forever when asked to connect to a remote system for the first time without using "StrictHostKeyChecking=no" option
+39	open	2018-07-24		1	12			consider renaming internal ssh.exe to prevent sshfs-win picking up system tool with the same name
+38	closed	2018-07-08	2018-07-09	0	4	install-build		Inconsistent location of the registry values between 32 bit and 64 bit installers
+37	open	2018-07-03		0	24	mapping		Cannot climb up directories in windows explorer
+36	closed	2018-06-12	2018-06-12	0	1			Request to make sshfs-win to a chocolatey package as WinFsp
+35	closed	2018-06-12	2018-06-13	0	2	install-build		It seems that the sshfs-win is broken with the latest release of WinFsp
+34	closed	2018-06-05	2018-06-05	0	5	mapping,install-build		mounting via net use broken in Windows10 build1803
+33	closed	2018-05-31	2018-06-12	0	10	install-build		Use existing cygwin environment
+32	closed	2018-05-31	2018-06-06	2	2	permissions		Unable to access to the remote's root / directory
+31	closed	2018-05-28	2018-05-30	0	2	install-build		How to safely install sshfs-win as an existing Cygwin user
+30	open	2018-05-10		0	5			Quickbooks
+29	closed	2018-05-10	2018-07-31	0	11			Chocolatey package
+27	open	2018-04-20		0	48	permissions		Mounting an Ubuntu FS onto a Windows Host - Access Denied
+26	open	2018-04-06		0	4			Random deletion of new files; how to test with mount options?
+25	closed	2018-03-28	2018-07-31	0	6			Information: A GUI tool to manage sshfs-win
+24	open	2018-03-23		3	0	ssh-config		gssapi support
+23	closed	2018-02-09	2018-08-01	0	7	install-build		Question: About version of sshfs
+22	closed	2018-02-03	2018-08-01	0	8	names-links		Errors while navigating on remote, bad characters
+21	open	2018-01-28		1	2			SSH compression
+20	open	2018-01-12		0	4	stability		Unable to disconnect
+19	closed	2017-12-31	2018-08-01	0	1			How to trash file unstead of remove it?
+18	closed	2017-12-14	2017-12-14	0	2	install-build		Installation Instuctions?
+17	closed	2017-12-07	2017-12-12	0	12	permissions,mapping		System error 67 or "cannot access" when trying to mount \\\\sshfs\\something
+16	closed	2017-10-07	2017-12-08	0	1			Not working on Windows 10
+15	open	2017-10-04		0	16	stability		Mounting and unmounting too complicated
+14	closed	2017-10-04	2018-01-30	2	11			umask option not working
+13	closed	2017-09-30	2017-12-08	0	8			x86 binary missing
+12	closed	2017-08-06	2019-04-17	14	25	mapping		map to root (or other directory) instead of home
+11	open	2017-07-11		0	3			Files are often empty (zero bytes) when saved
+10	open	2017-05-12		5	13	ssh-config		.ssh/config does not appear to be used
+9	open	2017-05-11		7	32	names-links		Symlinks do not work
+8	closed	2017-03-17	2017-03-19	0	11	ssh-config		\\\\sshfs\\<USER_NAME>@<DOMAIN>!<PORT>\\ does not work
+7	open	2017-02-05		0	13	permissions		Access denied when trying to read or write files
+6	closed	2017-01-05	2018-01-03	0	5	install-build,performance		terribly slow when doing dir listings using /bin/ls in cygwin
+5	open	2016-12-12		0	18			Can't mount as root user, but other users work
+4	closed	2016-11-02	2016-11-02	0	6	permissions,names-links		not able to access root directory when mounting and symlinks are not working
+3	closed	2016-10-23	2017-10-04	0	1			question
+2	closed	2016-08-05	2017-10-04	0	3	auth,install-build		Not able to connect after anniversary update on Windows 10
+1	closed	2016-07-30	2019-12-18	2	52	auth		Password-less logins not working, even though they appear to connect successfully

@@ -1,0 +1,32 @@
+number	state	created	merged	author	title
+483	closed	2026-11-10		phymach	fix ssh disconnect cause video playing disrupt issue
+482	closed	2026-11-08		phymach	Fix/security hardening
+481	closed	2026-10-24	2026-10-25	huangzhenming	Add sshfs-win-tray to GUI front ends
+478	open	2026-08-25		TongLi-Galaxy	Improve SSHFS connection stability and fix handle leaks
+475	closed	2026-07-14		TFGSUMIT	Solution (#100): Works with mapping, but can't access by UNC without mapping.
+474	closed	2026-07-12	2026-07-12	gregorkrebs	Add NEO SSH-Win Manager to GUI front ends
+466	open	2025-09-22		rpatterson	docs(config): Clarify SSH client config limitations
+464	open	2025-07-17		andrewc12	Build sshfs-win automatically
+451	closed	2024-11-20	2024-11-21	manu0401	Windows native OpenSSH fix
+445	closed	2024-10-17	2024-11-21	Lyneira	Registry patch for group read/write permissions
+439	closed	2024-08-05	2024-08-22	felipecrs	Simplify suggested winget command
+424	closed	2024-03-24	2024-04-02	DJStompZone	Update README.md
+421	closed	2024-03-19	2024-03-19	Swift42	Preventing timeouts with "ServerAliveInterval"
+414	open	2023-12-18		ripsnortntear	Update README.md
+412	closed	2023-11-22		soredake	README: simplify winget installation
+410	closed	2023-11-20		heitorgiacomini	added doc about \\ directory
+409	closed	2023-11-17		climbTheStairs	README.md: fix typo
+399	closed	2023-08-04	2023-08-07	anthony-arnoux	Update README.md |winget command
+380	closed	2023-03-13	2023-03-27	LeadroyaL	Remove default ssh port
+355	closed	2022-07-04	2022-07-08	felipecrs	Add installation instructions with WinGet
+351	closed	2022-06-08	2022-06-08	BrianMarre	Improved Documentation for usage of jump host and specifying ssh keys
+245	closed	2020-10-27	2020-10-29	minidron	patches: support mount manager mountpoints
+209	open	2020-06-14		daladim	Build documentation
+208	closed	2020-06-08	2020-09-29	daladim	Checking for quotes around non-ascii usernames passed by Windows
+205	closed	2020-06-07		daladim	Rsync instead of clone
+204	closed	2020-06-07	2020-06-07	daladim	Build documentation
+140	closed	2019-12-29		dcourcel	Allow to specify both .r and .k options in UNC path
+138	closed	2019-12-23	2020-01-24	dcourcel	Add double quotes around the path to the ssh key
+129	closed	2019-12-11	2019-12-18	dcourcel	Add \\\\sshfs.key option to authenticate with ssh key
+42	closed	2018-07-31	2018-08-01	4O4	Replace hardcoded WIX path with env var
+28	closed	2018-04-28	2018-04-29	endolith	Add info about mounting root folder
