@@ -1,6 +1,6 @@
 # Upstream issue triage (winfsp/sshfs-win)
 
-Snapshot of the upstream issue tracker, taken 2026-12-01T03:28Z, with each issue's status in this fork.
+Snapshot of the upstream issue tracker, taken 2026-12-01T05:45Z (see `SNAPSHOT`), with each issue's status in this fork.
 Use it to find what our branches already address, to choose what to work on next, and later for
 release notes and upstream PRs.
 
@@ -133,20 +133,24 @@ Corrections, recorded deliberately:
 
 ## Root causes found so far
 
-1. **Elevated-admin "access denied" on create** (fix/create-chown, `patches/40-chown.patch`). Windows makes
+1. **Elevated-admin "access denied" on create** (`patches/40-chown.patch`, on main). Windows makes
    `BUILTIN\Administrators` the default owner for elevated processes. WinFsp then calls `chown` after the
    create, and sshfs forwarded that meaningless local uid to the server. A normal user's server refuses it
    ("denied", but the file exists). A root server accepts it (files owned by uid 544, #68).
    The same symptom with `-o idmap=user` (#106) is fixed too: chown to anything but the mapped user returns ENOSYS.
 2. **Second mkdir gives "access denied"** (#53, #472). SFTPv3 has no "already exists" status, so the server's
    generic FAILURE became EPERM/ACCESS_DENIED. Fixed by sshfs 3.7.7 (upstream `dfd4cba` maps it to EEXIST).
-3. **No host key verification** (#249): `StrictHostKeyChecking=no` + `/dev/null` known_hosts. Fixed on
-   security/host-key-verification.
-4. **Launcher mounts run as SYSTEM** (verified on the Win11 VM). This makes UNC-path option injection
-   (security/validate-host) a SYSTEM-level risk, and it explains why ssh config is ignored for `net use` (#440).
+3. **No host key verification** (#249): `StrictHostKeyChecking=no` + `/dev/null` known_hosts. Fixed on main
+   (`accept-new` + the user's `known_hosts`).
+4. **Launcher mounts run as SYSTEM** (verified on the Win11 VM). This made UNC-path option injection
+   (now rejected on main by user@host/port validation) a SYSTEM-level risk, and it explains why ssh config is ignored for `net use` (#440).
    Fixed: launcher mounts run as the mapping user (`RunAs="."` with the `sshfs-win-svc.exe` console starter).
-5. **Hangs on a dead connection** (#214 and others): no keepalives. Mitigated on reliability/keepalive-defaults.
+5. **Hangs on a dead connection** (#214 and others): no keepalives. Mitigated on main (15 s × 3 keepalive + `reconnect`
+   for key classes); a 150 s outage on the Win11 VM recovers about 2 s after the network returns.
 6. **Error 67** (#155, #459, #467): reproduced as a remount race after `net use /delete`; see #155's entry.
+7. **RunAs first-launch hang** (found while fixing #440): as the user, `sshfs-win` inherited the launcher's SYSTEM
+   console and Cygwin's `cons_master_thread` spun forever. Fixed on main by the `sshfs-win-svc.exe` starter (own
+   hidden console). Its first version broke the password classes (stdin/stdout protocol); fix on `fix/password-class`.
 
 ## Test environments
 
