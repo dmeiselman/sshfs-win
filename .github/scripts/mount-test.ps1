@@ -52,6 +52,7 @@ if ($mapping -and $mapping.RemoteName -like '\\sshfs*') {
 if (Test-Path "$Drive\") { throw "drive $Drive is already in use (stale mount from an earlier test?)" }
 $before = @(Get-Process sshfs -ErrorAction SilentlyContinue | ForEach-Object Id)
 Write-Host "== mounting $unc on $Drive ($Mode)"
+try {   # everything after starting the mount: the finally block always unmounts
 if ($Mode -eq 'direct') {
     $svcArgs = @('svc', $unc.Substring(1), $Drive, $User)
     if ($env:SSHFS_TEST_DEBUG) { $svcArgs += '-odebug,sshfs_debug' }
@@ -103,7 +104,7 @@ if ($env:SSHFS_TEST_DIAG) {
     if (Test-Path $d) { Write-Host "== new dir (owner: $((Get-Acl $d).Owner))"; icacls $d 2>&1 | Write-Host }
     LogSlice { [IO.File]::WriteAllText("$d\f.txt", 'x') } 'WriteAllText'
     if (Test-Path "$d\f.txt") { Write-Host "== new file"; icacls "$d\f.txt" 2>&1 | Write-Host }
-    Set-Content "$d\r1.txt" 'r'
+    try { Set-Content "$d\r1.txt" 'r' } catch { Write-Host "create r1.txt: $($_.Exception.Message)" }
     LogSlice { Rename-Item "$d\r1.txt" 'r2.txt' } 'Rename'
     Write-Host "after rename: r1=$(Test-Path "$d\r1.txt") r2=$(Test-Path "$d\r2.txt")"
     LogSlice { Remove-Item "$d\f.txt" } 'Delete'
@@ -126,7 +127,7 @@ function Check([string]$Name, [scriptblock]$Body, [switch]$Probe) {
 }
 
 $root = "$Drive\sshfs-win-test-$(Get-Random)"
-try {
+# (try started before mounting)
     Check 'mkdir' { New-Item -ItemType Directory $root | Out-Null; if (-not (Test-Path $root -PathType Container)) { throw 'missing' } }
     Check 'write+read small file' {
         Set-Content "$root\hello.txt" 'hello sshfs' -NoNewline
