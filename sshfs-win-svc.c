@@ -16,8 +16,15 @@
  * hidden console that belongs to the mounting user, in a new process group. On
  * Ctrl+Break/Ctrl+C/close it forwards Ctrl+Break into that console, so sshfs unmounts
  * gracefully, and waits for it. It passes through the command line and the exit
- * code. Std handles are NOT passed: with non-console std handles Cygwin treats the
- * process as console-less (see above).
+ * code.
+ *
+ * Std handles: when the launcher gives us pipes (it does for Credentials=1 classes,
+ * where it writes the password to stdin and waits for sshfs's "OK"/"KO" on stdout,
+ * see patches/00-passwd.patch), they are passed through unchanged as the child's
+ * std handles, exactly as the launcher would have given them to sshfs-win; the child
+ * still has its own console attached, which is what Cygwin needs. We then close our
+ * copies, so the launcher sees end-of-file when sshfs closes stdout. Otherwise
+ * (no pipes) the child uses its new console's handles.
  *
  * The child tree is placed in a kill-on-close job, so if the launcher has to
  * TerminateProcess this starter, sshfs-win, sshfs and ssh end too instead of being
@@ -32,10 +39,16 @@
  * (at your option) any later version.
  */
 
+#define _WIN32_WINNT 0x0601     /* PROC_THREAD_ATTRIBUTE_HANDLE_LIST */
 #include <windows.h>
 #include <wchar.h>
 
 static DWORD ChildProcessId;
+
+static BOOL IsPipe(HANDLE h)
+{
+    return 0 != h && INVALID_HANDLE_VALUE != h && FILE_TYPE_PIPE == GetFileType(h);
+}
 static volatile LONG Forwarded;
 
 static BOOL WINAPI CtrlHandler(DWORD CtrlType)
@@ -75,8 +88,12 @@ int wmain(int argc, wchar_t **argv)
     DWORD n, code = 1;
     HANDLE job;
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
-    STARTUPINFOW si;
+    STARTUPINFOEXW si;
     PROCESS_INFORMATION pi;
+    HANDLE stdio[3], inherit[3];
+    DWORD ninherit = 0, flags;
+    SIZE_T attrsize = 0;
+    BOOL passstdio;
 
     (void)argc; (void)argv;
 
@@ -126,15 +143,61 @@ int wmain(int argc, wchar_t **argv)
 
     /* a new console (owned by the user we run as) whose window is hidden */
     memset(&si, 0, sizeof si);
-    si.cb = sizeof si;
-    si.dwFlags = STARTF_USESHOWWINDOW;
-    si.wShowWindow = SW_HIDE;
+    si.StartupInfo.cb = sizeof si;
+    si.StartupInfo.dwFlags = STARTF_USESHOWWINDOW;
+    si.StartupInfo.wShowWindow = SW_HIDE;
+    flags = CREATE_NEW_CONSOLE | CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED;
+
+    /* the launcher's stdin/stdout pipes carry the password protocol: pass them on */
+    stdio[0] = GetStdHandle(STD_INPUT_HANDLE);
+    stdio[1] = GetStdHandle(STD_OUTPUT_HANDLE);
+    stdio[2] = GetStdHandle(STD_ERROR_HANDLE);
+    /* never hand on a handle to the launcher's (SYSTEM's) console: that is what hangs Cygwin */
+    if (0 != stdio[2] && INVALID_HANDLE_VALUE != stdio[2] &&
+        FILE_TYPE_PIPE != GetFileType(stdio[2]) && FILE_TYPE_DISK != GetFileType(stdio[2]))
+        stdio[2] = 0;
+    passstdio = IsPipe(stdio[0]) && IsPipe(stdio[1]);
+    if (passstdio)
+    {
+        for (DWORD i = 0; i < 3; i++)
+            if (0 != stdio[i] && INVALID_HANDLE_VALUE != stdio[i] &&
+                (0 == i || stdio[i] != stdio[i - 1]) &&
+                SetHandleInformation(stdio[i], HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT))
+                inherit[ninherit++] = stdio[i];
+        si.StartupInfo.dwFlags |= STARTF_USESTDHANDLES;
+        si.StartupInfo.hStdInput = stdio[0];
+        si.StartupInfo.hStdOutput = stdio[1];
+        si.StartupInfo.hStdError = stdio[2];
+        /* inherit exactly these handles and nothing else */
+        InitializeProcThreadAttributeList(0, 1, 0, &attrsize);
+        si.lpAttributeList = HeapAlloc(GetProcessHeap(), 0, attrsize);
+        if (0 == si.lpAttributeList ||
+            !InitializeProcThreadAttributeList(si.lpAttributeList, 1, 0, &attrsize) ||
+            !UpdateProcThreadAttribute(si.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+                inherit, ninherit * sizeof(HANDLE), 0, 0))
+            return 1;
+        flags |= EXTENDED_STARTUPINFO_PRESENT;
+    }
 
     SetConsoleCtrlHandler(CtrlHandler, TRUE);
 
-    if (!CreateProcessW(exe, cmdline, 0, 0, FALSE,
-        CREATE_NEW_CONSOLE | CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED, 0, 0, &si, &pi))
+    if (!CreateProcessW(exe, cmdline, 0, 0, passstdio, flags, 0, 0, &si.StartupInfo, &pi))
         return 1;
+
+    if (passstdio)
+    {
+        /*
+         * Drop our copies: the launcher must see end-of-file on stdout when sshfs has
+         * answered and closed it, which it would not while we still hold a write end.
+         */
+        DeleteProcThreadAttributeList(si.lpAttributeList);
+        HeapFree(GetProcessHeap(), 0, si.lpAttributeList);
+        SetStdHandle(STD_INPUT_HANDLE, 0);
+        SetStdHandle(STD_OUTPUT_HANDLE, 0);
+        SetStdHandle(STD_ERROR_HANDLE, 0);
+        for (DWORD i = 0; i < ninherit; i++)
+            CloseHandle(inherit[i]);
+    }
 
     if (0 != job)
         AssignProcessToJobObject(job, pi.hProcess);     /* best effort */
