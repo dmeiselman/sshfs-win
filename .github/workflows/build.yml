@@ -279,6 +279,25 @@ jobs:
             $out = "C:\$($p.Name).txt"
             if (Test-Path $out) { Write-Host "-- output file:"; Get-Content $out | Write-Host } else { Write-Host "-- no output file" }
           }
+          # Real sshfs-win under RunAs=".", with and without the %U (DOMAIN\user) argument.
+          $sk = Get-ItemProperty "$base\sshfs.k"
+          foreach ($v in @(@{ Name='probe-svc-withU'; Cmd='svc %1 %2 %U'; Drive='Q:' }, @{ Name='probe-svc-noU'; Cmd='svc %1 %2'; Drive='R:' })) {
+            $k = "$base\$($v.Name)"
+            New-Item $k -Force | Out-Null
+            Set-ItemProperty $k Executable $sk.Executable
+            Set-ItemProperty $k CommandLine $v.Cmd
+            Set-ItemProperty $k Security 'D:P(A;;RPWPLC;;;WD)'
+            New-ItemProperty $k JobControl -Value 1 -PropertyType DWord -Force | Out-Null
+            Set-ItemProperty $k RunAs '.'
+            Write-Host "== $($v.Name): $($v.Cmd)"
+            & $lc start $v.Name "$env:USERNAME@localhost" "\$($v.Name)\$env:USERNAME@localhost" $v.Drive 2>&1 | Write-Host
+            $ok = $false; for ($i = 0; $i -lt 20 -and -not $ok; $i++) { Start-Sleep 1; $ok = Test-Path "$($v.Drive)\" }
+            $procs = Get-CimInstance Win32_Process -Filter "Name='sshfs-win.exe' or Name='sshfs.exe' or Name='ssh.exe'" |
+              ForEach-Object { "$($_.Name)/$($_.ProcessId) user=$((Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User) cpu=$([math]::Round(($_.KernelModeTime + $_.UserModeTime)/1e7,1))s" }
+            Write-Host "-- drive $($v.Drive) appeared: $ok"; $procs | ForEach-Object { Write-Host "   $_" }
+            & $lc stop $v.Name "$env:USERNAME@localhost" 2>&1 | Out-Null
+            Get-Process sshfs-win, sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
           exit 0
 
       - name: Launcher diagnostics
