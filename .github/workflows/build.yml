@@ -248,11 +248,11 @@ jobs:
             Write-Host "== $($v.Name): $($v.Cmd)"
             & $lc start $v.Name "$env:USERNAME@localhost" "\$($v.Name)\$env:USERNAME@localhost" $v.Drive 2>&1 | Write-Host
             $ok = $false; for ($i = 0; $i -lt 20 -and -not $ok; $i++) { Start-Sleep 1; $ok = Test-Path "$($v.Drive)\" }
-            $procs = Get-CimInstance Win32_Process -Filter "Name='sshfs-win.exe' or Name='sshfs.exe' or Name='ssh.exe'" |
+            $procs = Get-CimInstance Win32_Process -Filter "Name='sshfs-win.exe' or Name='sshfs-win-svc.exe' or Name='sshfs.exe' or Name='ssh.exe'" |
               ForEach-Object { "$($_.Name)/$($_.ProcessId) user=$((Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User) cpu=$([math]::Round(($_.KernelModeTime + $_.UserModeTime)/1e7,1))s" }
             Write-Host "-- drive $($v.Drive) appeared: $ok"; $procs | ForEach-Object { Write-Host "   $_" }
             & $lc stop $v.Name "$env:USERNAME@localhost" 2>&1 | Out-Null
-            Get-Process sshfs-win, sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
+            Get-Process sshfs-win, sshfs-win-svc, sshfs -ErrorAction SilentlyContinue | Stop-Process -Force
           }
           exit 0
 

@@ -83,6 +83,12 @@ $(Status)/wix: $(Status)/sshfs-win sshfs-win.wxs
 $(Status)/sshfs-win: $(Status)/root sshfs-win.c
 	gcc -o $(RootDir)/bin/sshfs-win sshfs-win.c
 	strip $(RootDir)/bin/sshfs-win
+	# Same program as a Windows-subsystem executable, used by the WinFsp launcher.
+	# A console-subsystem child of the (console-less) launcher service gets a new
+	# console; under RunAs="." the first such console in session 0 is broken and
+	# Cygwin's console thread (cons_master_thread) spins forever before main().
+	gcc -mwindows -o $(RootDir)/bin/sshfs-win-svc sshfs-win.c
+	strip $(RootDir)/bin/sshfs-win-svc
 	touch $(Status)/sshfs-win
 
 $(Status)/root: $(Status)/make

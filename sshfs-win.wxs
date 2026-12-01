@@ -82,7 +82,7 @@
                         <RegistryValue
                             Type="string"
                             Name="Executable"
-                            Value="[INSTALLDIR]bin\sshfs-win.exe"
+                            Value="[INSTALLDIR]bin\sshfs-win-svc.exe"
                             KeyPath="yes" />
                         <RegistryValue
                             Type="string"
@@ -116,7 +116,7 @@
                         <RegistryValue
                             Type="string"
                             Name="Executable"
-                            Value="[INSTALLDIR]bin\sshfs-win.exe"
+                            Value="[INSTALLDIR]bin\sshfs-win-svc.exe"
                             KeyPath="yes" />
                         <RegistryValue
                             Type="string"
@@ -154,7 +154,7 @@
                         <RegistryValue
                             Type="string"
                             Name="Executable"
-                            Value="[INSTALLDIR]bin\sshfs-win.exe"
+                            Value="[INSTALLDIR]bin\sshfs-win-svc.exe"
                             KeyPath="yes" />
                         <RegistryValue
                             Type="string"
@@ -188,7 +188,7 @@
                         <RegistryValue
                             Type="string"
                             Name="Executable"
-                            Value="[INSTALLDIR]bin\sshfs-win.exe"
+                            Value="[INSTALLDIR]bin\sshfs-win-svc.exe"
                             KeyPath="yes" />
                         <RegistryValue
                             Type="string"
