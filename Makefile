@@ -6,9 +6,14 @@ MyProductStage = "Beta"
 MyVersion = 3.7.$(shell date '+%y%j')
 ifeq ($(shell uname -m),x86_64)
 	MyArch = x64
+	MingwPrefix = x86_64-w64-mingw32-
 else
 	MyArch = x86
+	MingwPrefix = i686-w64-mingw32-
 endif
+# Cygwin packages mingw64-x86_64-gcc-core / mingw64-i686-gcc-core
+MingwCC = $(MingwPrefix)gcc
+MingwStrip = $(MingwPrefix)strip
 
 CertIssuer = "DigiCert"
 CrossCert = "DigiCert High Assurance EV Root CA.crt"
@@ -80,15 +85,12 @@ $(Status)/wix: $(Status)/sshfs-win sshfs-win.wxs
 		$(shell cygpath -aw $(WixDir)/sshfs-win.wixobj)
 	touch $(Status)/wix
 
-$(Status)/sshfs-win: $(Status)/root sshfs-win.c
+$(Status)/sshfs-win: $(Status)/root sshfs-win.c sshfs-win-svc.c
 	gcc -o $(RootDir)/bin/sshfs-win sshfs-win.c
 	strip $(RootDir)/bin/sshfs-win
-	# Same program as a Windows-subsystem executable, used by the WinFsp launcher.
-	# A console-subsystem child of the (console-less) launcher service gets a new
-	# console; under RunAs="." the first such console in session 0 is broken and
-	# Cygwin's console thread (cons_master_thread) spins forever before main().
-	gcc -mwindows -o $(RootDir)/bin/sshfs-win-svc sshfs-win.c
-	strip $(RootDir)/bin/sshfs-win-svc
+	# Native (non-Cygwin) starter used by the WinFsp launcher; see sshfs-win-svc.c.
+	$(MingwCC) -O2 -Wall -municode -mwindows -o $(RootDir)/bin/sshfs-win-svc.exe sshfs-win-svc.c
+	$(MingwStrip) $(RootDir)/bin/sshfs-win-svc.exe
 	touch $(Status)/sshfs-win
 
 $(Status)/root: $(Status)/make

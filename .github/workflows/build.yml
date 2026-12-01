@@ -39,7 +39,7 @@ jobs:
           install-dir: C:\cygwin
           add-to-path: false
           packages: >-
-            gcc-core,git,libglib2.0-devel,make,meson,ninja,patch,pkg-config,openssh
+            gcc-core,git,libglib2.0-devel,make,meson,ninja,patch,pkg-config,openssh,mingw64-x86_64-gcc-core
 
       - name: Install WinFsp (latest release)
         shell: pwsh

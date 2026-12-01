@@ -274,6 +274,7 @@ This is a simple project:
 In order to build SSHFS-Win you will need Cygwin and the following Cygwin packages:
 
 - gcc-core
+- mingw64-x86_64-gcc-core (or mingw64-i686-gcc-core for x86 builds)
 - git
 - libglib2.0-devel
 - make
