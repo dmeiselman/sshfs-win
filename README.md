@@ -5,6 +5,16 @@
     SSHFS-Win &middot; SSHFS for Windows
 </h1>
 
+> [!IMPORTANT]
+> **This is an unofficial fork** of [SSHFS-Win](https://github.com/winfsp/sshfs-win), maintained by
+> [@dmeiselman](https://github.com/dmeiselman). It is **not affiliated with or endorsed by** the SSHFS-Win
+> maintainer or Navimatics LLC. It carries bug fixes and modernization (sshfs 3.7.7, current OpenSSH,
+> host-key verification, keepalives, input validation, a fix for "access denied" on create) that are intended
+> to be offered upstream as pull requests. Builds from this fork are unsigned and are labelled
+> "unofficial build" in the installer. For official releases use the upstream project. Report problems with
+> this fork's builds [here](https://github.com/dmeiselman/sshfs-win/issues), not upstream.
+
+
 <p align="center">
     <b>Download</b><br>
     <a href="https://github.com/billziss-gh/sshfs-win/releases/latest">
@@ -116,8 +126,8 @@ The complete UNC syntax is as follows:
 - `PATH` is the remote path. This is interpreted as follows:
     - The `sshfs` prefix maps to `HOST:~REMUSER/PATH` on the SSHFS host (i.e. relative to `REMUSER`'s home directory).
     - The `sshfs.r` prefix maps to `HOST:/PATH` on the SSHFS host (i.e. relative to the `HOST`'s root directory).
-    - The `sshfs.k` prefix maps to `HOST:~REMUSER/PATH` and uses the ssh key in `%USERPROFILE%/.ssh/id_rsa` (where `%USERPROFILE%` is the home directory of the local Windows user). To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
-    - The `sshfs.kr` prefix maps to `HOST:/PATH` and uses the ssh key in `%USERPROFILE%/.ssh/id_rsa`. To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
+    - The `sshfs.k` prefix maps to `HOST:~REMUSER/PATH` and uses the ssh keys in `%USERPROFILE%/.ssh` (where `%USERPROFILE%` is the home directory of the local Windows user): the standard OpenSSH key files `id_rsa`, `id_ecdsa`, `id_ecdsa_sk`, `id_ed25519` and `id_ed25519_sk`, whichever exist. To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
+    - The `sshfs.kr` prefix maps to `HOST:/PATH` and uses the ssh keys in `%USERPROFILE%/.ssh` (where `%USERPROFILE%` is the home directory of the local Windows user): the standard OpenSSH key files `id_rsa`, `id_ecdsa`, `id_ecdsa_sk`, `id_ed25519` and `id_ed25519_sk`, whichever exist. To specify a different specific key, define an alias of the HOST with the specific private ssh key you want to use in the ssh config. BEWARE: only keys without a pass phrase are supported.
 - `LOCUSER` is the local Windows user (optional; `USERNAME` or `DOMAIN+USERNAME` format).
     - Please note that this functionality is rarely necessary with latest versions of WinFsp.
 
