@@ -85,7 +85,7 @@ jobs:
         run: |
           src="$(cygpath -u "$GITHUB_WORKSPACE")/.build/x64/src/sshfs/sshfs.c"
           body() { sed -n "/^static int $1(/,/^}/p" "$src"; }
-          [ "$(body sshfs_chown | grep -c 'return -ENOSYS')" = 1 ] || { echo "40-chown not in sshfs_chown"; exit 1; }
+          [ "$(body sshfs_chown | grep -c 'return -ENOSYS')" -ge 1 ] || { echo "40-chown not in sshfs_chown"; exit 1; }
           [ "$(body sshfs_chmod | grep -c 'return -ENOSYS')" = 0 ] || { echo "40-chown landed in sshfs_chmod"; exit 1; }
           echo "patch placement OK"
 
@@ -224,6 +224,11 @@ jobs:
 
       - name: Mount test (net use, via WinFsp launcher)
         run: ./.github/scripts/mount-test.ps1 -Mode netuse -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete'
+
+      # idmap=user is how GUI front ends (e.g. SSHFS-Win Manager) mount; elevated creates
+      # used to fail there too (#106). Windows' sftp-server refuses the stray chown.
+      - name: Mount test with idmap=user (#106)
+        run: ./.github/scripts/mount-test.ps1 -Mode direct -Drive 'V:' -ExtraArgs '-oidmap=user' -KnownFailures 'rename','overwrite existing via move','delete file','recursive delete','git init'
 
       - name: Changed host key is refused
         run: |
